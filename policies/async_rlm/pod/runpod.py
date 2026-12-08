@@ -21,7 +21,8 @@ from pathlib import Path
 
 API = "https://api.runpod.io/graphql"
 IMAGE = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
-GPUS = ("NVIDIA A40", "NVIDIA RTX A6000", "NVIDIA L40S", "NVIDIA GeForce RTX 4090")
+GPUS = ("NVIDIA A40", "NVIDIA RTX A6000", "NVIDIA L40S", "NVIDIA L40", "NVIDIA RTX 6000 Ada Generation",
+        "NVIDIA GeForce RTX 4090", "NVIDIA GeForce RTX 5090")
 POD_FIELDS = "id name desiredStatus costPerHr gpuCount machine { gpuDisplayName } " \
     "runtime { uptimeInSeconds ports { ip isIpPublic privatePort publicPort type } }"
 
@@ -40,25 +41,26 @@ def graphql(query: str, variables: dict | None = None) -> dict:
     return payload["data"]
 
 
-def create(public_key: str, name: str, disk_gb: int) -> dict:
+def create(public_key: str, name: str, disk_gb: int, cuda: list[str] | None) -> dict:
     mutation = """mutation($input: PodFindAndDeployOnDemandInput) {
         podFindAndDeployOnDemand(input: $input) { %s } }""" % POD_FIELDS
     errors = []
-    for gpu in GPUS:
+    for cloud, gpu in [(cloud, gpu) for cloud in ("SECURE", "COMMUNITY") for gpu in GPUS]:
         spec = {
-            "cloudType": "SECURE", "gpuCount": 1, "gpuTypeId": gpu, "name": name, "imageName": IMAGE,
-            "containerDiskInGb": disk_gb, "volumeInGb": 0, "minVcpuCount": 8, "minMemoryInGb": 32,
+            "cloudType": cloud, "gpuCount": 1, "gpuTypeId": gpu, "name": name, "imageName": IMAGE,
+            "containerDiskInGb": disk_gb, "volumeInGb": 0, "minVcpuCount": 4, "minMemoryInGb": 24,
             "ports": "22/tcp", "supportPublicIp": True, "startSsh": True,
-            "allowedCudaVersions": ["12.8", "12.9"],
             "env": [{"key": "PUBLIC_KEY", "value": public_key},
                     {"key": "NVIDIA_DRIVER_CAPABILITIES", "value": "all"},
                     {"key": "OMNI_KIT_ACCEPT_EULA", "value": "YES"},
                     {"key": "ACCEPT_EULA", "value": "Y"}],
         }
+        if cuda:
+            spec["allowedCudaVersions"] = cuda
         try:
             return graphql(mutation, {"input": spec})["podFindAndDeployOnDemand"]
         except RuntimeError as exc:
-            errors.append(f"{gpu}: {exc}")
+            errors.append(f"{cloud} {gpu}: {exc[:80] if isinstance(exc, str) else str(exc)[:120]}")
     raise RuntimeError("no GPU available: " + " | ".join(errors))
 
 
@@ -95,12 +97,14 @@ def main() -> None:
     make.add_argument("--public-key", type=Path, required=True)
     make.add_argument("--name", default="async-rlm-smoke")
     make.add_argument("--disk-gb", type=int, default=150)
+    make.add_argument("--cuda", nargs="+", default=None,
+                      help="restrict host CUDA versions; Isaac Sim 5.0/5.1 crash in RTX start-up on 595 drivers")
     for name in ("status", "wait-ssh", "terminate"):
         commands.add_parser(name).add_argument("pod_id")
     commands.add_parser("account")
     args = parser.parse_args()
     if args.command == "create":
-        print(json.dumps(create(args.public_key.read_text().strip(), args.name, args.disk_gb)))
+        print(json.dumps(create(args.public_key.read_text().strip(), args.name, args.disk_gb, args.cuda)))
     elif args.command == "status":
         print(json.dumps(status(args.pod_id)))
     elif args.command == "wait-ssh":

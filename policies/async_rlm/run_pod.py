@@ -37,8 +37,10 @@ class Pod:
         self.target = target
         self.port = port
 
-    def ssh(self, *extra: str) -> list[str]:
-        return ["ssh", *self.base, "-p", str(self.port), *extra, self.target]
+    def ssh(self, *options: str) -> list[str]:
+        """The ssh command line up to the target; append a remote command to run one."""
+
+        return ["ssh", *self.base, "-p", str(self.port), *options, self.target]
 
     def copy_back(self, remote: str, local: Path) -> None:
         subprocess.run(["scp", *self.base, "-P", str(self.port), "-rq", f"{self.target}:{remote}", str(local)], check=True)
@@ -76,7 +78,7 @@ def run_one(pod: Pod, args: argparse.Namespace, folder: Path, url: str) -> dict:
     )
     launched = time.monotonic()
     with open(folder / "host.log", "w") as log:
-        process = subprocess.Popen(pod.ssh(command), stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen([*pod.ssh(), command], stdout=log, stderr=subprocess.STDOUT)
         try:
             startup_s = wait_ready(url, process, args.host_start_timeout_s)
             rtt = tunnel_rtt_ms(url)
