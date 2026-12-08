@@ -1,0 +1,7 @@
+```repl
+host.wait_ticks(30)
+print(host.status())
+print(host.view()["obs"])
+for item in inbox[2:]:
+    print(item)
+```

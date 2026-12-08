@@ -1,0 +1,7 @@
+```repl
+call = llm_query("Recovery required NOW. You diagnosed missed grasp but provided no recovery code. Inspect fresh three camera images and provide a complete corrected controller. Tick 104, flange [.440,.166,.310], gripper closed, neither bowl held. 196 ticks remain. Determine left bowl rim position relative to fingertips visually, estimate correction from prior failed flange grasp [.36,.17,.235], explicitly explain direction of correction. Open, move above left bowl rim, descend so fingers straddle rim (not bowl center if too wide), close with 12 tick dwell, lift, transfer by actual bowl center displacement, lower and release with 10 tick dwell. Use arrival-based phases and Euclidean clamp .045. Preserve current orientation unless clearly necessary. You MUST include a python control program to propose.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+print(call)
+host.wait_ticks(25)
+print(host.view()["obs"])
+print([(m["id"],m.get("reply"),m.get("proposal")) for m in inbox if m["id"] == call])
+```

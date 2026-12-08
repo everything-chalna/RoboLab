@@ -1,0 +1,1 @@
+{"position":[0.4278,-0.0335,0.225],"gripper":1,"reason":"Close fingers around the black item."}

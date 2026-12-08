@@ -1,0 +1,11 @@
+```repl
+v = host.view()
+print("obs", v["obs"])
+print("recent history", str(v["history"])[-2500:])
+print("swaps", v["swap_log"])
+if len(inbox) > 1:
+    print(inbox[-1])
+else:
+    host.wait_ticks(15)
+print(host.status())
+```

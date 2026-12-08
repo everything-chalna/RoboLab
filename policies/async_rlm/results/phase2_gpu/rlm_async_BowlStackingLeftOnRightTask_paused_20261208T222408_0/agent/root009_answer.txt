@@ -1,0 +1,6 @@
+```repl
+print(inbox[-1]["reply"])
+host.wait_ticks(35)
+print(host.view()["obs"])
+print(host.status())
+```

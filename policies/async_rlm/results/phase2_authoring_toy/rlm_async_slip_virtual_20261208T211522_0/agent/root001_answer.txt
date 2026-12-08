@@ -1,0 +1,5 @@
+```repl
+v = host.view()
+print("obs", v["obs"])
+print("inbox", inbox)
+```

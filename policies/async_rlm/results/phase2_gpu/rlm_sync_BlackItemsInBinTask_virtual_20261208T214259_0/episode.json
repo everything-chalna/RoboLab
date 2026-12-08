@@ -1,0 +1,194 @@
+{
+ "condition": "rlm_sync",
+ "scenario": "BlackItemsInBinTask",
+ "clock_mode": "virtual",
+ "goal": "Put the black items in the grey bin",
+ "success": false,
+ "end_reason": "env_terminated",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "horizon_s": 120.0,
+ "wall_time_s": 775.734,
+ "paused_wall_s": 36.062,
+ "prestart_wall_s": 6.546,
+ "agent_checkin_s": {
+  "root": 6.546
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "sub1"
+  },
+  {
+   "tick": 105,
+   "kind": "fallback",
+   "from_version": 1,
+   "to_version": 0,
+   "plan_age_ticks": null,
+   "reason": "watchdog",
+   "author": "host"
+  },
+  {
+   "tick": 752,
+   "kind": "swap",
+   "from_version": 0,
+   "to_version": 2,
+   "plan_age_ticks": 536,
+   "reason": "",
+   "author": "sub2"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 46.918,
+   "author": "sub1",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 752,
+   "wall_s": 318.327,
+   "author": "sub2",
+   "based_on_tick": 216,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 1800,
+   "wall_s": 776.571,
+   "author": "sub4",
+   "based_on_tick": 1719,
+   "version": null,
+   "reason": "episode is over"
+  }
+ ],
+ "latency_scale": 1.0,
+ "calls": [
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 12.61,
+   "land_tick": 0,
+   "authoring": true
+  },
+  {
+   "agent": "sub1",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 0,
+   "latency_s": 22.581,
+   "land_tick": 0,
+   "authoring": true
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 14.441,
+   "land_tick": 217,
+   "authoring": false
+  },
+  {
+   "agent": "sub2",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 217,
+   "latency_s": 35.695,
+   "land_tick": 752,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 752,
+   "latency_s": 9.592,
+   "land_tick": 896,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 926,
+   "latency_s": 15.404,
+   "land_tick": 1157,
+   "authoring": false
+  },
+  {
+   "agent": "sub3",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 1157,
+   "latency_s": 7.813,
+   "land_tick": 1274,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1274,
+   "latency_s": 15.834,
+   "land_tick": 1512,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1512,
+   "latency_s": 13.853,
+   "land_tick": 1720,
+   "authoring": false
+  },
+  {
+   "agent": "sub4",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 1720,
+   "latency_s": 24.725,
+   "land_tick": 1800,
+   "authoring": false
+  }
+ ],
+ "authoring": {
+  "budget_s": 240.0,
+  "max_calls": 8,
+  "wall_s": 46.918,
+  "calls": 2,
+  "end": "program"
+ },
+ "rejected_targets": 6,
+ "faults": 0,
+ "watchdog_trips": 1,
+ "holding_ticks": 0,
+ "task": "BlackItemsInBinTask",
+ "task_horizon_s": 120.0,
+ "seed": 0,
+ "achieved_hz": 2.43,
+ "env_results": [
+  {
+   "env_id": 0,
+   "success": false,
+   "step": 1800
+  }
+ ],
+ "agents_not_left": [],
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Authoring phase: when the episode starts the robot is frozen in its initial state and simulated\ntime does not advance. You have up to 240 s of wall time and 8 model calls (all agents together) to write the first\nprogram; model calls in this phase cost no simulated time. The robot starts moving the moment the\nfirst program is accepted, or when the budget runs out (it then holds still until a program\narrives). From then on the clock below applies.\nClock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\nof simulated time, and the last program or target keeps running until it is replaced. Every\nsecond a model call takes lets 15 control ticks run before its result lands (latency\nscale 1x); code you run between model calls costs no simulated time. The episode\nhorizon is 120 s of simulated time, counted from when the robot starts moving.\n",
+ "model_calls": 10,
+ "tokens": 210578,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra",
+  "codex-cli/gpt-6-luna"
+ ],
+ "agent_errors": [],
+ "host_startup_s": 41.6,
+ "tunnel_rtt_ms": 836.0,
+ "episode_total_wall_s": 851.3
+}

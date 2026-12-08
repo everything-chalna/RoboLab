@@ -1,0 +1,369 @@
+{
+ "condition": "rlm_async",
+ "scenario": "BowlStackingLeftOnRightTask",
+ "clock_mode": "paused",
+ "goal": "Stack the left bowl on the right bowl",
+ "success": false,
+ "end_reason": "env_terminated",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 20.0,
+ "horizon_s": 20.0,
+ "wall_time_s": 823.359,
+ "paused_wall_s": 697.728,
+ "prestart_wall_s": 8.622,
+ "agent_checkin_s": {
+  "root": 8.622
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "sub1"
+  },
+  {
+   "tick": 25,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub2"
+  },
+  {
+   "tick": 60,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub3"
+  },
+  {
+   "tick": 105,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub5"
+  },
+  {
+   "tick": 160,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub6"
+  },
+  {
+   "tick": 217,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub7"
+  },
+  {
+   "tick": 232,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "sub8"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 38.03,
+   "author": "sub1",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 25,
+   "wall_s": 100.183,
+   "author": "sub2",
+   "based_on_tick": 24,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 60,
+   "wall_s": 170.87,
+   "author": "sub3",
+   "based_on_tick": 59,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 105,
+   "wall_s": 259.151,
+   "author": "sub5",
+   "based_on_tick": 104,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 160,
+   "wall_s": 332.45,
+   "author": "sub6",
+   "based_on_tick": 159,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 217,
+   "wall_s": 562.979,
+   "author": "sub7",
+   "based_on_tick": 216,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 232,
+   "wall_s": 790.788,
+   "author": "sub8",
+   "based_on_tick": 231,
+   "version": 7,
+   "reason": ""
+  }
+ ],
+ "latency_scale": 1.0,
+ "calls": [
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 10.779,
+   "land_tick": 0,
+   "authoring": true
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 10.428,
+   "land_tick": 0,
+   "authoring": true
+  },
+  {
+   "agent": "sub1",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 0,
+   "latency_s": 16.713,
+   "land_tick": 0,
+   "authoring": true
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 25,
+   "latency_s": 11.569,
+   "land_tick": 25,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 25,
+   "latency_s": 6.725,
+   "land_tick": 25,
+   "authoring": false
+  },
+  {
+   "agent": "sub2",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 25,
+   "latency_s": 32.7,
+   "land_tick": 25,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 60,
+   "latency_s": 15.761,
+   "land_tick": 60,
+   "authoring": false
+  },
+  {
+   "agent": "sub3",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 60,
+   "latency_s": 33.998,
+   "land_tick": 60,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 85,
+   "latency_s": 12.422,
+   "land_tick": 85,
+   "authoring": false
+  },
+  {
+   "agent": "sub4",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 85,
+   "latency_s": 9.077,
+   "land_tick": 85,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 105,
+   "latency_s": 13.512,
+   "land_tick": 105,
+   "authoring": false
+  },
+  {
+   "agent": "sub5",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 105,
+   "latency_s": 19.666,
+   "land_tick": 105,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 130,
+   "latency_s": 11.882,
+   "land_tick": 130,
+   "authoring": false
+  },
+  {
+   "agent": "sub6",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 160,
+   "latency_s": 33.741,
+   "land_tick": 160,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 160,
+   "latency_s": 180.006,
+   "land_tick": 160,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 160,
+   "latency_s": 8.312,
+   "land_tick": 160,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 195,
+   "latency_s": 12.282,
+   "land_tick": 195,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 217,
+   "latency_s": 6.75,
+   "land_tick": 217,
+   "authoring": false
+  },
+  {
+   "agent": "sub7",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 217,
+   "latency_s": 30.769,
+   "land_tick": 217,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 232,
+   "latency_s": 180.011,
+   "land_tick": 232,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 232,
+   "latency_s": 12.48,
+   "land_tick": 232,
+   "authoring": false
+  },
+  {
+   "agent": "sub8",
+   "model": "codex-cli/gpt-6-luna",
+   "start_tick": 232,
+   "latency_s": 15.536,
+   "land_tick": 232,
+   "authoring": false
+  },
+  {
+   "agent": "root",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 257,
+   "latency_s": 6.801,
+   "land_tick": 257,
+   "authoring": false
+  }
+ ],
+ "authoring": {
+  "budget_s": 240.0,
+  "max_calls": 8,
+  "wall_s": 38.03,
+  "calls": 3,
+  "end": "program"
+ },
+ "rejected_targets": 2,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 0,
+ "task": "BowlStackingLeftOnRightTask",
+ "task_horizon_s": 20.0,
+ "seed": 0,
+ "achieved_hz": 2.39,
+ "env_results": [
+  {
+   "env_id": 0,
+   "success": false,
+   "step": 300
+  }
+ ],
+ "agents_not_left": [],
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Authoring phase: when the episode starts the robot is frozen in its initial state and simulated\ntime does not advance. You have up to 240 s of wall time and 8 model calls (all agents together) to write the first\nprogram; model calls in this phase cost no simulated time. The robot starts moving the moment the\nfirst program is accepted, or when the budget runs out (it then holds still until a program\narrives). From then on the clock below applies.\nClock: the simulator pauses while you think. Sim time advances only while every registered\nagent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\nruns at 15 Hz while it advances. The episode horizon is 20 s of sim time.\n",
+ "model_calls": 21,
+ "tokens": 509850,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra",
+  "codex-cli/gpt-6-luna"
+ ],
+ "agent_errors": [
+  "root turn 8: TimeoutExpired: Command '['codex', 'exec', '-m', 'gpt-6-astra', '-c', 'model_reasoning_effort=\"medium\"', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '--json', '-o', '~/.capy/work/asyncrlm/gpu_smoke2/rlm_async_BowlStackingLeftOnRightTask_paused_202612",
+  "root turn 12: TimeoutExpired: Command '['codex', 'exec', '-m', 'gpt-6-astra', '-c', 'model_reasoning_effort=\"medium\"', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '--json', '-o', '~/.capy/work/asyncrlm/gpu_smoke2/rlm_async_BowlStackingLeftOnRightTask_paused_20261"
+ ],
+ "host_startup_s": 57.7,
+ "tunnel_rtt_ms": 860.0,
+ "episode_total_wall_s": 922.2
+}

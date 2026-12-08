@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"01a255c8-a2ee-7151-9fd4-79796b0b2f86"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"{\"position\":[0.385,0.0,0.430],\"gripper\":0,\"reason\":\"Approach black items on tabletop\"}"}}
+{"type":"turn.completed","usage":{"input_tokens":18773,"cached_input_tokens":16768,"cache_write_input_tokens":0,"output_tokens":76,"reasoning_output_tokens":41}}

@@ -1,0 +1,1 @@
+{"position":[0.426,-0.005,0.365],"gripper":0,"reason":"Lower toward the black item beside the bin."}

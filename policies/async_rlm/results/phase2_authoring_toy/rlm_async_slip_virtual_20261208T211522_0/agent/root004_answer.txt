@@ -1,0 +1,6 @@
+```repl
+time.sleep(10)
+print(host.status())
+for item in inbox:
+    print(item)
+```

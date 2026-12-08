@@ -1,0 +1,6 @@
+```repl
+host.wait_ticks(120)
+print(host.view()["obs"])
+print(inbox[0]["reply"])
+print("history", str(host.view()["history"])[-2500:])
+```

@@ -1,0 +1,9 @@
+```repl
+import time
+deadline = time.time() + 25
+while not inbox and time.time() < deadline:
+    time.sleep(0.5)
+for item in inbox:
+    print(item)
+print(host.status())
+```

@@ -1,0 +1,6 @@
+```repl
+v = host.view()
+print("obs", v["obs"])
+print("cameras", v["cameras"])
+llm_query("Inspect the camera images and create the first autonomous controller to put all black items in the grey bin. Use camera calibration if available in view context. Plan safe approach, grasp, lift, transport and release phases with bounded position steps <=0.045m and orientation steps. Examine initial scene and infer object/bin positions accurately. Program should handle multiple black objects sequentially. Current ee_pos [0.36,0,0.472], open gripper. Return a complete Python controller and propose immediately.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+```

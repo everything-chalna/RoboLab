@@ -1,0 +1,6 @@
+```repl
+v = host.view()
+print({k:v[k] for k in ("obs","cameras") if k in v})
+call = llm_query("Inspect the initial camera images and write a controller to stack the left bowl on the right bowl within 300 ticks. Use camera calibration if available in view context, infer grasp and placement positions carefully. Keep position steps <=0.045 m from measured position, preserve or safely interpolate orientation. Use a state machine for approach, rim grasp, lift, move, lower, release, retreat. Propose the complete program now.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+print(call)
+```

@@ -1,0 +1,49 @@
+```python
+def control(obs, state):
+    p = list(obs.ee_pos)
+    q = list(obs.ee_quat)
+    phase = state.get("phase", "close")
+    count = state.get("count", 0)
+    start = state.get("start", p)
+    lift = state.get("lift", [p[0], p[1], p[2] + 0.22])
+    # Estimated gray-bin center from the shoulder views.
+    drop = state.get("drop", [0.53, 0.25, lift[2]])
+
+    if phase == "close":
+        count += 1
+        if count >= 12:
+            phase, count, start = "lift", 0, p
+            lift = [p[0], p[1], p[2] + 0.22]
+            drop = [0.53, 0.25, lift[2]]
+    elif phase == "lift":
+        count += 1
+        if count >= 40 or abs(p[2] - lift[2]) < 0.015:
+            phase, count, start = "translate", 0, p
+    elif phase == "translate":
+        count += 1
+        if count >= 40 or (abs(p[0] - drop[0]) < 0.015 and abs(p[1] - drop[1]) < 0.015):
+            phase, count, start = "release", 0, p
+    elif phase == "release":
+        count += 1
+
+    dest = p
+    grip = 1.0
+    if phase == "lift":
+        dest = lift
+    elif phase == "translate":
+        dest = drop
+    elif phase == "release":
+        dest = drop
+        grip = 0.0
+
+    dx, dy, dz = dest[0] - p[0], dest[1] - p[1], dest[2] - p[2]
+    d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if d > 0.035:
+        scale = 0.035 / d
+        target = [p[0] + dx * scale, p[1] + dy * scale, p[2] + dz * scale]
+    else:
+        target = list(dest)
+
+    state.update({"phase": phase, "count": count, "start": start, "lift": lift, "drop": drop})
+    return {"position": target, "quaternion_wxyz": q, "gripper": grip}
+```

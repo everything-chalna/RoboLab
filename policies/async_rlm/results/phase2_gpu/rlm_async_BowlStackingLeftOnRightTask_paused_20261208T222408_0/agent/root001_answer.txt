@@ -1,0 +1,7 @@
+```repl
+host.wait_ticks(25)
+v = host.view()
+print("obs", v["obs"])
+print("recent history", v.get("history", [])[-3:])
+print("replies", [(m["id"], m.get("reply"), m.get("proposal")) for m in inbox])
+```
