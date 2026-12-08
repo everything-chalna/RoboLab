@@ -4,7 +4,7 @@
 from dataclasses import replace
 
 from policies.async_rlm.env import FakeEnv
-from policies.async_rlm.registry import FALLBACK_VERSION, Fault, ProgramRegistry
+from policies.async_rlm.registry import FALLBACK_VERSION, Fault, ProgramRegistry, compile_controller, lint_controller
 from policies.async_rlm.safety import Rejected, SafetyChecker
 
 HOLD = '''
@@ -94,3 +94,20 @@ def test_swap_log_is_tick_ordered():
         reg.commit_pending(tick)
     assert [r.tick for r in reg.log] == [1, 2, 3]
     assert [r.to_version for r in reg.log] == [1, 2, 3]
+
+
+def test_lint_rejects_an_import_with_its_line_and_the_fix():
+    source = "import math\n" + HOLD
+    problem = lint_controller(source)
+    assert problem.startswith("line 1: import statements are not allowed")
+    assert "math.sqrt(...)" in problem
+    assert compile_controller(source) == Rejected("lint: " + problem)
+
+
+def test_lint_rejects_forbidden_builtins_dunders_and_a_wrong_entry():
+    assert "open does not exist here" in lint_controller(HOLD.replace("list(obs.ee_pos)", "open('x')"))
+    assert "attribute __class__" in lint_controller(HOLD.replace("obs.ee_pos", "obs.__class__"))
+    assert "exactly two arguments" in lint_controller(HOLD.replace("(obs, state)", "(obs)"))
+    assert "must define control" in lint_controller(HOLD.replace("def control", "def ctl"))
+    assert lint_controller(HOLD) is None
+    assert lint_controller("def control(obs, state):\n    sum = 1\n    return sum\n") is None
