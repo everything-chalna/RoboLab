@@ -40,6 +40,17 @@ python -m policies.async_rlm.experiment --out policies/async_rlm/results
 given its cube estimates, so these numbers measure the plumbing, not agent
 intelligence.
 
+## Live runs (Phase 1.5)
+
+`live.py` runs the same loop on the wall clock and serves a localhost RPC (`live_client.py`) that live agents use to read the view, propose programs and wait for ticks. `run_live.py` runs one episode per condition. A is a per-step Codex CLI agent; B and C are Prime Agent sessions on openai-codex/gpt-6-astra with medium thinking, and in C the parent spawns the analyst, detector and rewriter with `rlm.spawn`. Every prompt states the clock mode. Results and findings are in `results/live/README.md`.
+
+```bash
+python -m policies.async_rlm.run_live --condition C --scenario slip --clock non_pausing --episodes 1 --out OUT
+python -m policies.async_rlm.run_live --summarize --out OUT
+```
+
+These commands make real model calls and need a ChatGPT login in Codex CLI (A) and in Prime Agent (B, C).
+
 ## Limits
 
 - Programs run in-process with a reduced builtins table. That blocks
