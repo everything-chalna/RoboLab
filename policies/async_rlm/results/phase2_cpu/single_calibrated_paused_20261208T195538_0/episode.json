@@ -1,0 +1,54 @@
+{
+ "condition": "single",
+ "scenario": "calibrated",
+ "clock_mode": "paused",
+ "goal": "Pick up the red cube and lift it so its centre is at least 0.15 m above the table.",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 4.333,
+ "sim_time_s": 4.333,
+ "horizon_s": 120.0,
+ "wall_time_s": 37.219,
+ "paused_wall_s": 33.013,
+ "prestart_wall_s": 0.013,
+ "agent_checkin_s": {
+  "writer": 0.013
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "writer"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 33.013,
+   "author": "writer",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 0,
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator pauses while you think. Sim time advances only while every registered\nagent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\nruns at 15 Hz while it advances. The episode horizon is 120 s of sim time.\n",
+ "model_calls": 1,
+ "tokens": 20373,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": []
+}

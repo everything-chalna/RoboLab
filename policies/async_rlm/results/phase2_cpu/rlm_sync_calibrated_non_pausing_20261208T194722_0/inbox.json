@@ -1,0 +1,13 @@
+[
+ {
+  "id": "sub2",
+  "request": "Write a complete autonomous pick-and-lift Python controller immediately. No supplied images; use obs.images[0] to locate red cube. Sparse scan every 2 pixels, red r>120 and r>1.5*g and r>1.5*b. Average detected row/column centres: x=.2+(col+.5)*.6/frame.width and y=-.3+(row+.5)*.6/frame.height. Cach",
+  "reply": "```python\ndef control(obs, state):\n    pos = list(obs.ee_pos)\n    if \"cube_xy\" not in state:\n        frame = obs.images[0]\n        pixels = frame.pixels\n        cols = 0.0\n        rows = 0.0\n        count = 0\n        for row in range(0, frame.height, 2):\n            for col in range(0, frame.width, 2):\n                i = 3 * (row * frame.width + col)\n                r, g, b = pixels[i], pixels[i + 1], pixels[i + 2]\n                if r > 120 and r > 1.5 * g and r > 1.5 * b:\n                    cols += col + 0.5\n                    rows += row + 0.5\n                    count += 1\n        if count:\n            state[\"cube_xy\"] = [\n                0.2 + (cols / count) * 0.6 / frame.width,\n                -0.3 + (rows / count) * 0.6 / frame.height,\n            ]\n            state[\"phase\"] = \"above\"\n        else:\n            return {\n                \"position\": pos,\n                \"quaternion_wxyz\": list(obs.ee_quat),\n                \"gripper\": 0.0,\n            }\n\n    x, y = state[\"cube_xy\"]\n    phase = state[\"phase\"]\n    z = 0.18 if phase == \"above\" else 0.02\n    if phase == \"lift\":\n        z = 0.23\n\n    distance = math.sqrt(\n        (x - pos[0]) ** 2 + (y - pos[1]) ** 2 + (z - pos[2]) ** 2\n    )\n    if phase == \"above\" and distance <= 0.008:\n        phase = \"descend\"\n    elif phase == \"descend\" and distance <= 0.008:\n        phase = \"close\"\n        state[\"close_tick\"] = obs.tick\n    elif phase == \"close\" and obs.tick - state[\"close_tick\"] >= 15:\n        phase = \"lift\"\n    state[\"phase\"] = phase\n\n    z = 0.18 if phase == \"above\" else 0.02\n    if phase == \"lift\":\n        z = 0.23\n    target = [x, y, z]\n    delta = [target[i] - pos[i] for i in range(3)]\n    length = math.sqrt(sum(d * d for d in delta))\n    scale = min(1.0, 0.04 / length) if length > 0.0 else 1.0\n\n    return {\n        \"position\": [pos[i] + scale * delta[i] for i in range(3)],\n        \"quaternion_wxyz\": list(obs.ee_quat),\n        \"gripper\": 1.0 if phase in (\"close\", \"lift\") else 0.0,\n    }\n```",
+  "proposal": {
+   "accepted": true,
+   "version": 1,
+   "reason": "",
+   "tick": 640
+  }
+ }
+]

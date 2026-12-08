@@ -1,0 +1,241 @@
+{
+ "condition": "per_step",
+ "scenario": "calibrated",
+ "clock_mode": "paused",
+ "goal": "Pick up the red cube and lift it so its centre is at least 0.15 m above the table.",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 4.0,
+ "sim_time_s": 4.0,
+ "horizon_s": 120.0,
+ "wall_time_s": 105.848,
+ "paused_wall_s": 102.67,
+ "prestart_wall_s": 0.011,
+ "agent_checkin_s": {
+  "per_step": 0.011
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 5,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 10,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 15,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 20,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 25,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 30,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 35,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 40,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 45,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 50,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 55,
+   "kind": "swap",
+   "from_version": 11,
+   "to_version": 12,
+   "plan_age_ticks": 1,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 9.093,
+   "author": "per_step",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 5,
+   "wall_s": 17.305,
+   "author": "per_step",
+   "based_on_tick": 4,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 10,
+   "wall_s": 26.388,
+   "author": "per_step",
+   "based_on_tick": 9,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 15,
+   "wall_s": 35.049,
+   "author": "per_step",
+   "based_on_tick": 14,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 20,
+   "wall_s": 45.089,
+   "author": "per_step",
+   "based_on_tick": 19,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 25,
+   "wall_s": 56.367,
+   "author": "per_step",
+   "based_on_tick": 24,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 30,
+   "wall_s": 66.984,
+   "author": "per_step",
+   "based_on_tick": 29,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 35,
+   "wall_s": 75.598,
+   "author": "per_step",
+   "based_on_tick": 34,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 40,
+   "wall_s": 83.629,
+   "author": "per_step",
+   "based_on_tick": 39,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 45,
+   "wall_s": 91.397,
+   "author": "per_step",
+   "based_on_tick": 44,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 50,
+   "wall_s": 98.31,
+   "author": "per_step",
+   "based_on_tick": 49,
+   "version": 11,
+   "reason": ""
+  },
+  {
+   "tick": 55,
+   "wall_s": 105.645,
+   "author": "per_step",
+   "based_on_tick": 54,
+   "version": 12,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 0,
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator pauses while you think. Sim time advances only while every registered\nagent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\nruns at 15 Hz while it advances. The episode horizon is 120 s of sim time.\n",
+ "model_calls": 12,
+ "tokens": 226564,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": []
+}
