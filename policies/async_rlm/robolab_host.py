@@ -8,7 +8,7 @@ Runs on the GPU machine. The agents run elsewhere and reach the RPC on
 the accepted programs and first/last camera frames under --out.
 
     python -m policies.async_rlm.robolab_host --task BowlStackingLeftOnRightTask \\
-        --condition rlm_async --clock non_pausing --port 8765 --out /workspace/out/ep0 --headless
+        --condition rlm_async --clock virtual --port 8765 --out /workspace/out/ep0 --headless
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ from policies.async_rlm.live_prompts import EXPECTED_AGENTS  # noqa: E402
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--task", required=True)
 parser.add_argument("--condition", choices=tuple(EXPECTED_AGENTS), required=True)
-parser.add_argument("--clock", choices=("paused", "non_pausing"), required=True)
+parser.add_argument("--clock", choices=("paused", "non_pausing", "virtual"), required=True)
+parser.add_argument("--latency-scale", type=float, default=1.0)
 parser.add_argument("--port", type=int, default=8765)
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--seed", type=int, default=0)
@@ -76,7 +77,8 @@ def main() -> None:
         task_ticks = int(env.max_episode_length)
         max_ticks = task_ticks if args.horizon_s is None else min(task_ticks, round(args.horizon_s * CONTROL_HZ))
         config = dataclasses.replace(
-            live_config(args.condition, ClockMode(args.clock), max_ticks), prestart_timeout_s=args.prestart_timeout_s
+            live_config(args.condition, ClockMode(args.clock), max_ticks, args.latency_scale),
+            prestart_timeout_s=args.prestart_timeout_s, wall_timeout_s=7200.0, paused_stall_s=900.0,
         )
         host = LiveHost(live_env, brief, config)
         save_frames(live_env, args.out / "frames", "start")

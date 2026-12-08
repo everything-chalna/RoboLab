@@ -39,10 +39,10 @@ SCENARIOS = {
 }
 
 
-def live_config(condition: str, clock: ClockMode, max_ticks: int) -> LiveConfig:
+def live_config(condition: str, clock: ClockMode, max_ticks: int, latency_scale: float = 1.0) -> LiveConfig:
     return LiveConfig(
         clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "single" else None,
-        expected_agents=EXPECTED_AGENTS[condition],
+        expected_agents=EXPECTED_AGENTS[condition], latency_scale=latency_scale,
     )
 
 
@@ -96,6 +96,8 @@ def host_record(host: LiveHost, condition: str, scenario: str, folder: Path) -> 
             {**dataclasses.asdict(r), "author": authors.get(r.to_version, "host")} for r in loop.swap_log
         ],
         "proposals": [dataclasses.asdict(p) for p in stats.proposals],
+        "latency_scale": host.config.latency_scale,
+        "calls": [dataclasses.asdict(c) for c in stats.calls],
         "rejected_targets": loop.stats.outcomes[TickOutcome.REJECTED],
         "faults": loop.stats.outcomes[TickOutcome.FAULT],
         "watchdog_trips": loop.stats.watchdog_trips,
@@ -124,11 +126,14 @@ def agent_record(run: AgentRun | None, clock_prompt: str) -> dict:
     }
 
 
-def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int) -> dict:
-    host = LiveHost(FakeEnv(SCENARIOS[scenario]), FAKE_BRIEF, live_config(condition, clock, max_ticks))
+def run_episode(
+    condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int, latency_scale: float = 1.0
+) -> dict:
+    config = live_config(condition, clock, max_ticks, latency_scale)
+    host = LiveHost(FakeEnv(SCENARIOS[scenario]), FAKE_BRIEF, config)
     url = host.serve()
     done = threading.Event()
-    clock_prompt = clock_text(clock is ClockMode.PAUSED, max_ticks / CONTROL_HZ)
+    clock_prompt = clock_text(clock, max_ticks / CONTROL_HZ, latency_scale)
     worker, result = start_agents(condition, url, folder, FAKE_BRIEF, clock_prompt, done)
     host.run()
     done.set()
@@ -147,7 +152,7 @@ def run_remote_agents(condition: str, url: str, folder: Path, poll_s: float = 1.
 
     info = live_client.request(url, "info", "driver")
     brief = Brief.from_dict(info["brief"])
-    clock_prompt = clock_text(info["clock_mode"] == ClockMode.PAUSED.value, info["horizon_s"])
+    clock_prompt = clock_text(ClockMode(info["clock_mode"]), info["horizon_s"], info["latency_scale"])
     done = threading.Event()
     worker, result = start_agents(condition, url, folder, brief, clock_prompt, done)
     failures = 0
@@ -208,6 +213,7 @@ def main() -> None:
     parser.add_argument("--clock", choices=[m.value for m in ClockMode], default=ClockMode.NON_PAUSING.value)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--max-ticks", type=int, default=1800)
+    parser.add_argument("--latency-scale", type=float, default=1.0, help="virtual clock: ticks per latency second / 15")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--summarize", action="store_true", help="only print the table for episodes under --out")
     args = parser.parse_args()
@@ -218,7 +224,9 @@ def main() -> None:
         stamp = time.strftime("%Y%m%dT%H%M%S")
         folder = args.out / f"{args.condition}_{args.scenario}_{args.clock}_{stamp}_{index}"
         folder.mkdir(parents=True)
-        record = run_episode(args.condition, args.scenario, ClockMode(args.clock), folder, args.max_ticks)
+        record = run_episode(
+            args.condition, args.scenario, ClockMode(args.clock), folder, args.max_ticks, args.latency_scale
+        )
         summary = {k: record[k] for k in ("condition", "scenario", "clock_mode", "success", "end_reason",
                                           "sim_time_s", "wall_time_s", "model_calls")}
         print(json.dumps({**summary, "swaps": len(record["swaps"]), "folder": str(folder)}), flush=True)

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from policies.async_rlm.agents import ClockMode
 from policies.async_rlm.contract import CAMERA_NAMES
 from policies.async_rlm.env import CAMERA_GUIDE
 from policies.async_rlm.live import Brief
@@ -95,10 +96,18 @@ def setup_text(brief: Brief) -> str:
     return robot_text(brief) + "\n" + PROGRAM_CONTRACT + "\n" + CLIENT
 
 
-def clock_text(paused: bool, horizon_s: float, injected_latency_s: float = 0.0) -> str:
+def clock_text(clock: ClockMode, horizon_s: float, latency_scale: float = 1.0) -> str:
     """The explicit clock statement every agent prompt carries."""
 
-    if paused:
+    if clock is ClockMode.VIRTUAL:
+        return (
+            f"Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\n"
+            f"of simulated time, and the last program or target keeps running until it is replaced. Every\n"
+            f"second a model call takes lets {15 * latency_scale:g} control ticks run before its result lands (latency\n"
+            f"scale {latency_scale:g}x); code you run between model calls costs no simulated time. The episode\n"
+            f"horizon is {horizon_s:g} s of simulated time, counted from the start of the episode.\n"
+        )
+    if clock is ClockMode.PAUSED:
         return (
             f"Clock: the simulator pauses while you think. Sim time advances only while every registered\n"
             f"agent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\n"
@@ -108,7 +117,7 @@ def clock_text(paused: bool, horizon_s: float, injected_latency_s: float = 0.0) 
         f"Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\n"
         f"on the wall clock, and the last program or target keeps running until it is replaced. The\n"
         f"episode horizon is {horizon_s:g} s, counted from the start of the episode. Injected extra\n"
-        f"latency on your model calls: {injected_latency_s:g} s.\n"
+        f"latency on your model calls: 0 s.\n"
     )
 
 ROLES = {

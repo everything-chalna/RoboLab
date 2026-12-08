@@ -16,8 +16,10 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
+import time
 import urllib.request
 
 
@@ -31,6 +33,21 @@ def request(url: str, method: str, agent: str, **args):
     if not payload["ok"]:
         raise RuntimeError(payload["error"])
     return payload["result"]
+
+
+@contextlib.contextmanager
+def model_call(url: str, agent: str):
+    """Report one model call to the host: its start tick and measured latency.
+
+    Under the virtual clock the exit blocks until the tick the result lands.
+    """
+
+    request(url, "call_start", agent)
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        request(url, "call_end", agent, latency_s=time.monotonic() - start)
 
 
 class Host:

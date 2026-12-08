@@ -130,11 +130,14 @@ def _write_images(images: dict, folder: Path, label: str) -> list[Path]:
 
 
 def codex_call(
-    prompt: str, images: list[Path], workdir: Path, label: str, run: AgentRun, timeout_s: float = 180.0
+    prompt: str, images: list[Path], workdir: Path, label: str, run: AgentRun, clock: tuple[str, str],
+    timeout_s: float = 180.0,
 ) -> str:
     """One stateless gpt-6-astra (medium) call through Codex CLI; returns the final message, logs events.
 
-    Adds the call and its tokens to ``run``. Raises on a timeout or a missing answer.
+    ``clock`` is (host url, agent name): the call is reported to the host, which records its latency and,
+    under the virtual clock, lets the result land only after the matching number of ticks. Adds the call
+    and its tokens to ``run``. Raises on a timeout or a missing answer.
     """
 
     answer = workdir / f"{label}_answer.txt"
@@ -145,7 +148,8 @@ def codex_call(
     for path in images:
         command += ["-i", str(path)]
     command += ["--", prompt]
-    result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=timeout_s)
+    with live_client.model_call(*clock):
+        result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=timeout_s)
     (workdir / f"{label}_events.jsonl").write_text(result.stdout)
     turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     completed = [t for t in turns if t.get("type") == "turn.completed"]
@@ -186,7 +190,7 @@ def run_codex_per_step(
         )
         images = _write_images(view["images"], workdir, f"step{step:03d}")
         try:
-            text = codex_call(prompt, images, workdir, f"step{step:03d}", run, call_timeout_s)
+            text = codex_call(prompt, images, workdir, f"step{step:03d}", run, (url, "per_step"), call_timeout_s)
             reply = json.loads(text.strip().strip("`").removeprefix("json").strip())
             target = {
                 "position": [float(v) for v in reply["position"]],

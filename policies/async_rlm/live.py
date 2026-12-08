@@ -15,6 +15,17 @@ Clock modes:
                thinks (RoboLab's agentic policies pause the same way). An
                agent that spawns or wakes another reserves it first, so the
                clock also stops while the new agent starts up.
+  virtual      sim time is the reference, at 15 Hz however fast the sim
+               renders. A model call that takes L s of wall time lets
+               round(L * hz * latency_scale) ticks of the installed program
+               run before its result lands; agents report each call with
+               ``call_start`` and ``call_end``. While a call is in flight the
+               sim may run only as far as its elapsed wall time allows,
+               ``wait_ticks`` lets it run to the target, and code an agent
+               runs between calls costs no sim time. An agent blocked on
+               another agent's call (the sync RLM root) marks itself with
+               ``delegate`` and constrains nothing while some other agent
+               does; with no agent registered the sim runs freely.
 """
 
 from __future__ import annotations
@@ -22,6 +33,7 @@ from __future__ import annotations
 import base64
 import dataclasses
 import json
+import math
 import threading
 import time
 from dataclasses import dataclass, field
@@ -46,6 +58,7 @@ class LiveConfig:
     view_history: int = 15
     expected_agents: tuple[str, ...] = ()
     prestart_timeout_s: float = 300.0
+    latency_scale: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -75,6 +88,16 @@ class ProposalRecord:
     reason: str
 
 
+@dataclass(frozen=True)
+class CallRecord:
+    """One model call: the tick it started at, its measured wall latency and the tick its result landed."""
+
+    agent: str
+    start_tick: int
+    latency_s: float
+    land_tick: int
+
+
 @dataclass
 class LiveStats:
     loop: LoopStats
@@ -85,6 +108,7 @@ class LiveStats:
     checkin_s: dict[str, float] = field(default_factory=dict)
     missing_at_start: list[str] = field(default_factory=list)
     proposals: list[ProposalRecord] = field(default_factory=list)
+    calls: list[CallRecord] = field(default_factory=list)
 
 
 class _NoAgents:
@@ -128,6 +152,8 @@ class LiveHost:
         self._cv = threading.Condition()
         self._registered: set[str] = set()
         self._waiting: dict[str, int] = {}
+        self._calls: dict[str, tuple[int, float]] = {}
+        self._delegating: set[str] = set()
         self._accepted = 0
         self.sources: dict[int, str] = {}
         self.started = False
@@ -174,6 +200,8 @@ class LiveHost:
         with self._cv:
             self._registered.discard(agent)
             self._waiting.pop(agent, None)
+            self._calls.pop(agent, None)
+            self._delegating.discard(agent)
             self._cv.notify_all()
             return self._status()
 
@@ -191,6 +219,7 @@ class LiveHost:
             "horizon_s": config.max_ticks / config.hz,
             "clock_mode": config.clock_mode.value,
             "max_programs": config.max_programs,
+            "latency_scale": config.latency_scale,
             "expected_agents": list(config.expected_agents),
         }
 
@@ -261,9 +290,59 @@ class LiveHost:
             self._waiting.pop(agent, None)
             return self._status()
 
+    def call_start(self, agent: str) -> dict:
+        with self._cv:
+            self._await_start(agent)
+            self._calls[agent] = (self.tick, time.monotonic())
+            self._cv.notify_all()
+            return self._status()
+
+    def call_end(self, agent: str, latency_s: float) -> dict:
+        """Record a finished model call; under the virtual clock, block until the tick its result lands."""
+
+        with self._cv:
+            start_tick, _ = self._calls.pop(agent, (self.tick, 0.0))
+            if self.config.clock_mode is ClockMode.VIRTUAL:
+                land = start_tick + round(latency_s * self.config.hz * self.config.latency_scale)
+                self._waiting[agent] = land
+                self._cv.notify_all()
+                while self.tick < land and not self.done:
+                    self._cv.wait(timeout=0.5)
+                self._waiting.pop(agent, None)
+            self.stats.calls.append(CallRecord(agent, start_tick, round(latency_s, 3), self.tick))
+            self._cv.notify_all()
+            return self._status()
+
+    def delegate(self, agent: str, on: bool) -> dict:
+        with self._cv:
+            (self._delegating.add if on else self._delegating.discard)(agent)
+            self._cv.notify_all()
+            return self._status()
+
+    def _virtual_limit(self) -> float:
+        """The tick the virtual clock may run up to now; see the module docstring."""
+
+        now = time.monotonic()
+        rate = self.config.hz * self.config.latency_scale
+        limits = []
+        for agent in self._registered - self._delegating:
+            if agent in self._waiting:
+                limits.append(self._waiting[agent])
+            elif agent in self._calls:
+                start_tick, start_wall = self._calls[agent]
+                limits.append(start_tick + math.floor((now - start_wall) * rate))
+            else:
+                limits.append(self.tick)
+        if limits:
+            return min(limits)
+        return self.tick if self._registered else math.inf
+
     def _may_advance(self) -> bool:
-        if self.config.clock_mode is ClockMode.NON_PAUSING:
+        mode = self.config.clock_mode
+        if mode is ClockMode.NON_PAUSING:
             return True
+        if mode is ClockMode.VIRTUAL:
+            return self.tick < self._virtual_limit()
         return self._registered <= set(self._waiting)
 
     def serve(self, port: int = 0) -> str:
@@ -275,8 +354,10 @@ class LiveHost:
                 method = body.get("method")
                 args = body.get("args", {})
                 handlers = {
-                    "register": host.register, "reserve": host.reserve, "leave": host.leave, "status": lambda agent: host.status(), "info": host.info,
+                    "register": host.register, "reserve": host.reserve, "leave": host.leave,
+                    "status": lambda agent: host.status(), "info": host.info,
                     "view": host.view, "propose": host.propose, "wait_ticks": host.wait_ticks,
+                    "call_start": host.call_start, "call_end": host.call_end, "delegate": host.delegate,
                 }
                 try:
                     payload = {"ok": True, "result": handlers[method](agent=body.get("agent", "anonymous"), **args)}
@@ -301,6 +382,7 @@ class LiveHost:
 
         config = self.config
         period = 1.0 / config.hz
+        paced = config.clock_mode is not ClockMode.VIRTUAL
         last_safe = SafeTarget.hold(self.loop.env.observe())
         with self._cv:
             while not self.started and time.monotonic() - self._ready < config.prestart_timeout_s:
@@ -317,7 +399,7 @@ class LiveHost:
                     break
                 blocked_since = time.monotonic()
                 while not self._may_advance():
-                    self._cv.wait(timeout=0.2)
+                    self._cv.wait(timeout=0.2 if paced else 0.01)
                     if time.monotonic() - blocked_since > config.paused_stall_s:
                         self._finish("paused_stall")
                         return self.stats
@@ -336,7 +418,7 @@ class LiveHost:
                     break
                 next_due += period
                 delay = next_due - time.monotonic()
-                if delay > 0:
+                if paced and delay > 0:
                     self._cv.wait(timeout=delay)
         return self.stats
 

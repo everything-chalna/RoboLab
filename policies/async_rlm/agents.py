@@ -32,6 +32,7 @@ from policies.async_rlm.safety import Rejected
 class ClockMode(Enum):
     PAUSED = "paused"
     NON_PAUSING = "non_pausing"
+    VIRTUAL = "virtual"
 
 
 @dataclass(frozen=True)

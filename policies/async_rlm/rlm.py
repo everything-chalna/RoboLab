@@ -64,7 +64,8 @@ def run_single(url: str, workdir: Path, done: threading.Event, clock: str, setup
         cameras=", ".join(CAMERA_NAMES), ee_pos=[round(v, 4) for v in obs["ee_pos"]], gripper=obs["gripper_pos"]
     )
     try:
-        reply = codex_call(prompt, _write_images(view["images"], workdir, "single"), workdir, "single", run)
+        images = _write_images(view["images"], workdir, "single")
+        reply = codex_call(prompt, images, workdir, "single", run, (url, "writer"))
         source = code_block(reply)
         if source is None:
             run.errors.append("reply held no python block")
@@ -116,7 +117,7 @@ class Repl:
         def work() -> dict:
             result = {"id": call_id, "request": prompt[:300], "reply": "", "proposal": None}
             try:
-                result["reply"] = codex_call(text, paths, self.workdir, call_id, self.run)
+                result["reply"] = codex_call(text, paths, self.workdir, call_id, self.run, (self.url, call_id))
                 source = code_block(result["reply"]) if propose else None
                 if source is not None:
                     result["proposal"] = live_client.request(
@@ -131,7 +132,11 @@ class Repl:
             return result
 
         if self.mode == "rlm_sync":
-            return work()
+            live_client.request(self.url, "delegate", "root", on=True)
+            try:
+                return work()
+            finally:
+                live_client.request(self.url, "delegate", "root", on=False)
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
         self.threads.append(thread)
@@ -183,7 +188,7 @@ def run_rlm(
         transcript.append(f"[turn {turn}] status: {status}")
         prompt = system + "\n\n" + "\n\n".join(transcript) + "\n\nYour ```repl block for this turn:"
         try:
-            reply = codex_call(prompt, [], workdir, f"root{turn:03d}", run)
+            reply = codex_call(prompt, [], workdir, f"root{turn:03d}", run, (url, "root"))
         except Exception as exc:
             run.errors.append(f"root turn {turn}: {type(exc).__name__}: {exc}"[:300])
             continue

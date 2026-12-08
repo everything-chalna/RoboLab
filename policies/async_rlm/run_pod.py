@@ -10,7 +10,7 @@ serves, runs the condition's agents through the tunnel, copies the host's
 files back and writes one episode.json that joins both halves.
 
     python -m policies.async_rlm.run_pod --ssh root@1.2.3.4 --ssh-port 22022 --key ~/.ssh/pod \\
-        --task BowlStackingLeftOnRightTask --condition rlm_async --clock non_pausing --episodes 1 --out <dir>
+        --task BowlStackingLeftOnRightTask --condition rlm_async --clock virtual --episodes 1 --out <dir>
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def run_one(pod: Pod, args: argparse.Namespace, folder: Path, url: str) -> dict:
     command = (
         f"cd {REMOTE_REPO} && {REMOTE_PYTHON} -m policies.async_rlm.robolab_host --headless "
         f"--task {args.task} --condition {args.condition} --clock {args.clock} --port {args.port} "
-        f"--out {remote} --seed {args.seed}"
+        f"--out {remote} --seed {args.seed} --latency-scale {args.latency_scale:g}"
         + (f" --horizon-s {args.horizon_s:g}" if args.horizon_s else "")
     )
     launched = time.monotonic()
@@ -110,7 +110,8 @@ def main() -> None:
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--task", required=True)
     parser.add_argument("--condition", choices=CONDITIONS, required=True)
-    parser.add_argument("--clock", choices=("paused", "non_pausing"), required=True)
+    parser.add_argument("--clock", choices=("paused", "non_pausing", "virtual"), required=True)
+    parser.add_argument("--latency-scale", type=float, default=1.0)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--horizon-s", type=float, default=None)

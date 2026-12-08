@@ -132,3 +132,46 @@ def test_info_round_trips_the_brief_and_clock_over_http():
     assert Brief.from_dict(info["brief"]) == FAKE_BRIEF
     assert info["clock_mode"] == "paused" and info["horizon_s"] == 20.0 and info["expected_agents"] == ["writer"]
     assert not host.stats.checkin_s
+
+
+def test_virtual_clock_lands_a_call_after_its_latency_in_ticks():
+    host, url, runner = start(LiveConfig(clock_mode=ClockMode.VIRTUAL, hz=15.0, max_ticks=600))
+    runner.start()
+    agent = Host("agent", url)
+    time.sleep(0.2)
+    assert agent.status()["tick"] == 0
+    request(url, "call_start", "agent")
+    time.sleep(0.4)
+    assert agent.status()["tick"] <= 6
+    landed = request(url, "call_end", "agent", latency_s=2.0)
+    assert landed["tick"] == 30
+    time.sleep(0.2)
+    assert agent.status()["tick"] == 30
+    host.close()
+    assert [(c.start_tick, c.land_tick) for c in host.stats.calls] == [(0, 30)]
+
+
+def test_virtual_clock_runs_during_a_sub_call_while_the_root_delegates():
+    host, url, runner = start(LiveConfig(clock_mode=ClockMode.VIRTUAL, hz=15.0, max_ticks=600))
+    runner.start()
+    root = Host("root", url)
+    root.reserve("sub1")
+    request(url, "delegate", "root", on=True)
+    request(url, "call_start", "sub1")
+    assert request(url, "call_end", "sub1", latency_s=1.0)["tick"] == 15
+    request(url, "leave", "sub1")
+    request(url, "delegate", "root", on=False)
+    time.sleep(0.2)
+    assert root.status()["tick"] == 15
+    root.leave()
+    host.close()
+
+
+def test_latency_scale_multiplies_the_ticks_a_call_costs():
+    config = LiveConfig(clock_mode=ClockMode.VIRTUAL, hz=15.0, max_ticks=600, latency_scale=2.0)
+    host, url, runner = start(config)
+    runner.start()
+    Host("agent", url)
+    request(url, "call_start", "agent")
+    assert request(url, "call_end", "agent", latency_s=1.0)["tick"] == 30
+    host.close()
