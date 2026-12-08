@@ -30,6 +30,7 @@ PRIME_AGENT = Path(os.environ.get("PRIME_AGENT_BIN", Path.home() / ".capy/work/a
 CODEX = os.environ.get("CODEX_BIN", "codex")
 ASTRA = "gpt-6-astra"
 TARGET_HOLD_TICKS = 5
+_RUN_LOCK = threading.Lock()
 
 
 @dataclass
@@ -116,16 +117,44 @@ def run_prime_agent(
     return run
 
 
-def _write_images(images: dict, folder: Path, step: int) -> list[Path]:
+def _write_images(images: dict, folder: Path, label: str) -> list[Path]:
     paths = []
     for name in CAMERA_NAMES:
         image = images[name]
         raw = image.tobytes() if hasattr(image, "tobytes") else image["rgb"]
         height, width = (image.shape[0], image.shape[1]) if hasattr(image, "shape") else (image["height"], image["width"])
-        path = folder / f"step{step:03d}_{name}.png"
+        path = folder / f"{label}_{name}.png"
         path.write_bytes(encode_png(Image(width, height, raw)))
         paths.append(path)
     return paths
+
+
+def codex_call(
+    prompt: str, images: list[Path], workdir: Path, label: str, run: AgentRun, timeout_s: float = 180.0
+) -> str:
+    """One stateless gpt-6-astra (medium) call through Codex CLI; returns the final message, logs events.
+
+    Adds the call and its tokens to ``run``. Raises on a timeout or a missing answer.
+    """
+
+    answer = workdir / f"{label}_answer.txt"
+    command = [
+        CODEX, "exec", "-m", ASTRA, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
+        "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
+    ]
+    for path in images:
+        command += ["-i", str(path)]
+    command += ["--", prompt]
+    result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=timeout_s)
+    (workdir / f"{label}_events.jsonl").write_text(result.stdout)
+    turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+    completed = [t for t in turns if t.get("type") == "turn.completed"]
+    with _RUN_LOCK:
+        run.model_calls += max(1, len(completed))
+        for t in completed:
+            usage = t.get("usage", {})
+            run.tokens += int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
+    return answer.read_text()
 
 
 def _constant_program(target: dict) -> str:
@@ -155,25 +184,10 @@ def run_codex_per_step(
             previous=previous[-5:] or "none",
             cameras=", ".join(CAMERA_NAMES),
         )
-        images = _write_images(view["images"], workdir, step)
-        answer = workdir / f"step{step:03d}_answer.txt"
-        command = [
-            CODEX, "exec", "-m", ASTRA, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
-            "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
-        ]
-        for path in images:
-            command += ["-i", str(path)]
-        command += ["--", prompt]
+        images = _write_images(view["images"], workdir, f"step{step:03d}")
         try:
-            result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=call_timeout_s)
-            (workdir / f"step{step:03d}_events.jsonl").write_text(result.stdout)
-            turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
-            completed = [t for t in turns if t.get("type") == "turn.completed"]
-            run.model_calls += max(1, len(completed))
-            for t in completed:
-                usage = t.get("usage", {})
-                run.tokens += int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
-            reply = json.loads(answer.read_text().strip().strip("`").removeprefix("json").strip())
+            text = codex_call(prompt, images, workdir, f"step{step:03d}", run, call_timeout_s)
+            reply = json.loads(text.strip().strip("`").removeprefix("json").strip())
             target = {
                 "position": [float(v) for v in reply["position"]],
                 "quaternion_wxyz": [float(v) for v in obs["ee_quat"]],
