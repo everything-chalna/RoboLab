@@ -243,7 +243,7 @@ The REPL holds:
                          returns obs, history, images (numpy uint8 HxWx3 by camera name), swap_log,
                          current_version, done. You cannot propose programs yourself.
     llm_query(prompt, images=(), propose=False)
-                         call a sub-LM (the same model) on a prompt. images is a tuple of camera
+                         call a sub-LM (a smaller model) on a prompt. images is a tuple of camera
                          names; the sub-LM gets those frames from a fresh view. The sub-LM already
                          knows the task, the robot, the safety limits and the program contract. With
                          propose=True, a ```python program in its reply is proposed to the host as

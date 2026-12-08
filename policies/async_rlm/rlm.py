@@ -5,8 +5,7 @@
 
 The root LM never sees images or state in its prompt. It writes ```repl code
 that runs in a persistent Python namespace holding the live host client and
-``llm_query``, which calls a sub-LM (the same model, depth one, as in the
-paper) on a prompt and chosen camera frames. As in the paper's big-root /
+``llm_query``, which calls a sub-LM (depth one, as in the paper) on a prompt and chosen camera frames. As in the paper's big-root /
 small-sub split, the root is gpt-6-astra and sub-LMs are gpt-6-luna, both
 with medium reasoning. Programs reach the robot only
 from sub-LM replies asked for with ``propose=True``; the root watches,
