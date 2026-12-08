@@ -96,6 +96,15 @@ def setup_text(brief: Brief) -> str:
     return robot_text(brief) + "\n" + PROGRAM_CONTRACT + "\n" + CLIENT
 
 
+def sub_setup_text(brief: Brief) -> str:
+    """What an RLM sub-LM knows: task, robot, cameras, limits and program contract, but no host client.
+
+    With the client text a sub-LM tries to reach the host itself instead of answering.
+    """
+
+    return robot_text(brief) + "\n" + PROGRAM_CONTRACT
+
+
 def clock_text(clock: ClockMode, horizon_s: float, latency_scale: float = 1.0) -> str:
     """The explicit clock statement every agent prompt carries."""
 

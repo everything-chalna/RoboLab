@@ -27,7 +27,15 @@ from policies.async_rlm.contract import CONTROL_HZ
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
 from policies.async_rlm.live import Brief, LiveConfig, LiveHost
 from policies.async_rlm.live_agents import AgentRun, run_codex_per_step, run_prime_agent
-from policies.async_rlm.live_prompts import EXPECTED_AGENTS, FAKE_BRIEF, RLM_MODES, clock_text, robot_text, setup_text
+from policies.async_rlm.live_prompts import (
+    EXPECTED_AGENTS,
+    FAKE_BRIEF,
+    RLM_MODES,
+    clock_text,
+    robot_text,
+    setup_text,
+    sub_setup_text,
+)
 from policies.async_rlm.rlm import run_rlm, run_single
 from policies.async_rlm.watchdog import TickOutcome
 
@@ -60,7 +68,9 @@ def start_agents(
         elif condition == "single":
             result["run"] = run_single(url, workdir, done, clock_prompt, setup_text(brief))
         elif condition in RLM_MODES:
-            result["run"] = run_rlm(condition, url, workdir, done, clock_prompt, setup_text(brief))
+            result["run"] = run_rlm(
+                condition, url, workdir, done, clock_prompt, setup_text(brief), sub_setup_text(brief)
+            )
         else:
             result["run"] = run_prime_agent("C", url, workdir, done, clock_prompt, setup_text(brief))
 

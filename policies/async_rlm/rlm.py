@@ -94,11 +94,11 @@ class RootHost:
 class Repl:
     """The root's persistent namespace and its sub-LM calls."""
 
-    def __init__(self, mode: str, url: str, workdir: Path, clock: str, setup: str, run: AgentRun) -> None:
+    def __init__(self, mode: str, url: str, workdir: Path, clock: str, sub_setup: str, run: AgentRun) -> None:
         self.mode = mode
         self.url = url
         self.workdir = workdir
-        self.sub_preamble = clock + "\n" + setup + "\n\n"
+        self.sub_preamble = clock + "\n" + sub_setup + "\n\n"
         self.run = run
         self.host = live_client.Host("root", url)
         self.inbox: list[dict] = []
@@ -176,13 +176,14 @@ class Repl:
 
 
 def run_rlm(
-    mode: str, url: str, workdir: Path, done: threading.Event, clock: str, setup: str, max_turns: int = 200
+    mode: str, url: str, workdir: Path, done: threading.Event, clock: str, setup: str, sub_setup: str,
+    max_turns: int = 200,
 ) -> AgentRun:
     """Root turn loop: prompt with the transcript, run the reply's repl block, repeat until the episode ends."""
 
     workdir.mkdir(parents=True, exist_ok=True)
     run = AgentRun(log_dir=str(workdir))
-    repl = Repl(mode, url, workdir, clock, setup, run)
+    repl = Repl(mode, url, workdir, clock, sub_setup, run)
     system = clock + "\n" + setup + "\n\n" + RLM_ROOT.format(mode=RLM_MODES[mode])
     transcript: list[str] = []
     turns: list[dict] = []
