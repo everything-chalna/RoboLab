@@ -168,7 +168,8 @@ class Repl:
         landed = "".join(f"\n  {r['id']}: proposal={r['proposal']} reply={r['reply'][:400]!r}" for r in fresh)
         running = sum(thread.is_alive() for thread in self.threads)
         line = (
-            f"tick {obs['tick']} done {view['done']} ee_pos {[round(v, 3) for v in obs['ee_pos']]} "
+            f"tick {obs['tick']} {'robot moving' if view['moving'] else 'authoring, robot frozen'} "
+            f"done {view['done']} ee_pos {[round(v, 3) for v in obs['ee_pos']]} "
             f"gripper {obs['gripper_pos']:.2f} program v{view['current_version']} recent swaps {swaps} "
             f"sub-calls running {running}; newly finished:{landed or ' none'}"
         )

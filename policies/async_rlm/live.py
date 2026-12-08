@@ -26,6 +26,13 @@ Clock modes:
                another agent's call (the sync RLM root) marks itself with
                ``delegate`` and constrains nothing while some other agent
                does; with no agent registered the sim runs freely.
+
+Authoring (program conditions, any clock): with ``authoring_budget_s`` set,
+the robot stays frozen at tick 0 after the clock starts until the first
+program is accepted, ``authoring_budget_s`` of wall time pass, or the
+agents have made ``authoring_max_calls`` model calls. Model calls made
+then cost no sim time; a call still running when the robot starts moving
+is charged only for the wall time after that moment.
 """
 
 from __future__ import annotations
@@ -62,6 +69,8 @@ class LiveConfig:
     expected_agents: tuple[str, ...] = ()
     prestart_timeout_s: float = 300.0
     latency_scale: float = 1.0
+    authoring_budget_s: float | None = None
+    authoring_max_calls: int | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +109,7 @@ class CallRecord:
     start_tick: int
     latency_s: float
     land_tick: int
+    authoring: bool = False
 
 
 @dataclass
@@ -113,6 +123,9 @@ class LiveStats:
     missing_at_start: list[str] = field(default_factory=list)
     proposals: list[ProposalRecord] = field(default_factory=list)
     calls: list[CallRecord] = field(default_factory=list)
+    authoring_wall_s: float | None = None
+    authoring_calls: int = 0
+    authoring_end: str = ""
 
 
 class _NoAgents:
@@ -156,12 +169,13 @@ class LiveHost:
         self._cv = threading.Condition()
         self._registered: set[str] = set()
         self._waiting: dict[str, int] = {}
-        self._calls: dict[str, tuple[int, float]] = {}
+        self._calls: dict[str, tuple[int, float, bool]] = {}
         self._call_models: dict[str, str] = {}
         self._delegating: set[str] = set()
         self._accepted = 0
         self.sources: dict[int, str] = {}
         self.started = False
+        self.moving = config.authoring_budget_s is None
         self._ready = time.monotonic()
         self._start = self._ready
         self._server: ThreadingHTTPServer | None = None
@@ -226,6 +240,8 @@ class LiveHost:
             "max_programs": config.max_programs,
             "latency_scale": config.latency_scale,
             "expected_agents": list(config.expected_agents),
+            "authoring_budget_s": config.authoring_budget_s,
+            "authoring_max_calls": config.authoring_max_calls,
         }
 
     def _status(self) -> dict:
@@ -236,6 +252,7 @@ class LiveHost:
             "hz": self.config.hz,
             "clock_mode": self.config.clock_mode.value,
             "started": self.started,
+            "moving": self.moving,
             "current_version": current.version if current else None,
         }
 
@@ -260,6 +277,7 @@ class LiveHost:
                 "swap_log": _jsonable(view.swap_log),
                 "current_version": view.current_version,
                 "done": self.done,
+                "moving": self.moving,
             }
 
     def propose(self, agent: str, source: str, based_on_tick: int) -> dict:
@@ -281,6 +299,8 @@ class LiveHost:
                 result.version if accepted else None, "" if accepted else result.reason,
             )
             self.stats.proposals.append(record)
+            if accepted and not self.moving:
+                self._start_moving("program")
             return {"accepted": accepted, "version": record.version, "reason": record.reason, "tick": self.tick}
 
     def wait_ticks(self, agent: str, count: int, timeout_s: float = 600.0) -> dict:
@@ -298,7 +318,12 @@ class LiveHost:
     def call_start(self, agent: str, model: str = "") -> dict:
         with self._cv:
             self._await_start(agent)
-            self._calls[agent] = (self.tick, time.monotonic())
+            if not self.moving:
+                cap = self.config.authoring_max_calls
+                if cap is not None and self.stats.authoring_calls >= cap:
+                    raise RuntimeError(f"the {cap} authoring model calls are used up; the robot starts moving now")
+                self.stats.authoring_calls += 1
+            self._calls[agent] = (self.tick, time.monotonic(), not self.moving)
             self._call_models[agent] = model
             self._cv.notify_all()
             return self._status()
@@ -307,16 +332,24 @@ class LiveHost:
         """Record a finished model call; under the virtual clock, block until the tick its result lands."""
 
         with self._cv:
-            start_tick, _ = self._calls.pop(agent, (self.tick, 0.0))
-            if self.config.clock_mode is ClockMode.VIRTUAL:
-                land = start_tick + round(latency_s * self.config.hz * self.config.latency_scale)
+            start_tick, start_wall, authoring = self._calls.pop(agent, (self.tick, time.monotonic(), False))
+            if self.config.clock_mode is ClockMode.VIRTUAL and self.moving:
+                cost_s = min(latency_s, time.monotonic() - start_wall) if authoring else latency_s
+                land = start_tick + round(cost_s * self.config.hz * self.config.latency_scale)
                 self._waiting[agent] = land
                 self._cv.notify_all()
                 while self.tick < land and not self.done:
                     self._cv.wait(timeout=0.5)
                 self._waiting.pop(agent, None)
             model = self._call_models.pop(agent, "")
-            self.stats.calls.append(CallRecord(agent, model, start_tick, round(latency_s, 3), self.tick))
+            self.stats.calls.append(CallRecord(agent, model, start_tick, round(latency_s, 3), self.tick, authoring))
+            if (
+                not self.moving
+                and self.config.authoring_max_calls is not None
+                and self.stats.authoring_calls >= self.config.authoring_max_calls
+                and not self._calls
+            ):
+                self._start_moving("calls")
             self._cv.notify_all()
             return self._status()
 
@@ -336,13 +369,23 @@ class LiveHost:
             if agent in self._waiting:
                 limits.append(self._waiting[agent])
             elif agent in self._calls:
-                start_tick, start_wall = self._calls[agent]
+                start_tick, start_wall, _ = self._calls[agent]
                 limits.append(start_tick + math.floor((now - start_wall) * rate))
             else:
                 limits.append(self.tick)
         if limits:
             return min(limits)
         return self.tick if self._registered else math.inf
+
+    def _start_moving(self, reason: str) -> None:
+        """End authoring: the robot moves from now on, and calls still running are charged from now."""
+
+        now = time.monotonic()
+        self.moving = True
+        self.stats.authoring_wall_s = round(now - self._start, 3)
+        self.stats.authoring_end = reason
+        self._calls = {agent: (self.tick, now, True) for agent in self._calls}
+        self._cv.notify_all()
 
     def _may_advance(self) -> bool:
         mode = self.config.clock_mode
@@ -396,6 +439,11 @@ class LiveHost:
                 self._cv.wait(timeout=0.2)
             if not self.started:
                 self._begin()
+            while not self.moving and not self.done:
+                if self._wall() >= self.config.authoring_budget_s:
+                    self._start_moving("budget")
+                    break
+                self._cv.wait(timeout=0.1)
             next_due = time.monotonic()
             while True:
                 if self.tick >= config.max_ticks:

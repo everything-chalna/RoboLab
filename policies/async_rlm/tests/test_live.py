@@ -197,3 +197,71 @@ def test_virtual_clock_answers_calls_while_the_env_steps_slower_than_real_time()
     host.close()
     assert landed["tick"] == 6
     assert [(c.start_tick, c.land_tick) for c in host.stats.calls] == [(0, 6)]
+
+
+def authoring_config(budget_s=30.0, max_calls=None):
+    return LiveConfig(
+        clock_mode=ClockMode.VIRTUAL, hz=15.0, max_ticks=600, authoring_budget_s=budget_s,
+        authoring_max_calls=max_calls,
+    )
+
+
+def test_robot_stays_frozen_while_the_first_program_is_written():
+    host, url, runner = start(authoring_config())
+    runner.start()
+    writer = Host("writer", url)
+    request(url, "call_start", "writer")
+    time.sleep(0.3)
+    assert request(url, "call_end", "writer", latency_s=20.0)["tick"] == 0
+    assert writer.status()["moving"] is False
+    assert writer.propose(grasp_program(FakeEnvConfig().object_xy))["accepted"]
+    writer.wait_ticks(3)
+    writer.leave()
+    host.close()
+    assert host.stats.authoring_end == "program"
+    assert host.stats.authoring_calls == 1
+    assert [(c.start_tick, c.land_tick, c.authoring) for c in host.stats.calls] == [(0, 0, True)]
+
+
+def test_robot_starts_moving_when_the_authoring_budget_runs_out():
+    host, url, runner = start(authoring_config(budget_s=0.3))
+    runner.start()
+    agent = Host("writer", url)
+    time.sleep(0.2)
+    assert agent.status()["tick"] == 0
+    agent.wait_ticks(2)
+    agent.leave()
+    host.close()
+    assert host.stats.authoring_end == "budget"
+    assert host.stats.authoring_wall_s >= 0.3
+
+
+def test_a_call_running_when_the_robot_starts_is_charged_from_that_moment():
+    host, url, runner = start(authoring_config())
+    runner.start()
+    root = Host("root", url)
+    root.reserve("sub1")
+    request(url, "call_start", "sub1")
+    time.sleep(0.3)
+    assert root.propose(grasp_program(FakeEnvConfig().object_xy))["accepted"]
+    root.leave()
+    time.sleep(0.4)
+    landed = request(url, "call_end", "sub1", latency_s=20.0)["tick"]
+    host.close()
+    assert 4 <= landed <= 9
+    assert host.stats.calls[0].authoring
+
+
+def test_robot_starts_moving_when_the_authoring_calls_are_used_up():
+    host, url, runner = start(authoring_config(max_calls=1))
+    runner.start()
+    agent = Host("writer", url)
+    request(url, "call_start", "writer")
+    request(url, "call_end", "writer", latency_s=1.0)
+    assert agent.status()["moving"] is True
+    request(url, "call_start", "writer")
+    assert request(url, "call_end", "writer", latency_s=1.0)["tick"] >= 15
+    agent.leave()
+    host.close()
+    assert host.stats.authoring_end == "calls"
+    assert [c.authoring for c in host.stats.calls] == [True, False]

@@ -47,10 +47,20 @@ SCENARIOS = {
 }
 
 
+AUTHORING_CONDITIONS = ("single", "rlm_sync", "rlm_async")
+AUTHORING_BUDGET_S = 240.0
+AUTHORING_MAX_CALLS = 8
+
+
 def live_config(condition: str, clock: ClockMode, max_ticks: int, latency_scale: float = 1.0) -> LiveConfig:
+    """The host settings of a condition; the program-writing conditions share one authoring budget."""
+
+    authoring = condition in AUTHORING_CONDITIONS
     return LiveConfig(
         clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "single" else None,
         expected_agents=EXPECTED_AGENTS[condition], latency_scale=latency_scale,
+        authoring_budget_s=AUTHORING_BUDGET_S if authoring else None,
+        authoring_max_calls=AUTHORING_MAX_CALLS if authoring else None,
     )
 
 
@@ -108,6 +118,13 @@ def host_record(host: LiveHost, condition: str, scenario: str, folder: Path) -> 
         "proposals": [dataclasses.asdict(p) for p in stats.proposals],
         "latency_scale": host.config.latency_scale,
         "calls": [dataclasses.asdict(c) for c in stats.calls],
+        "authoring": {
+            "budget_s": host.config.authoring_budget_s,
+            "max_calls": host.config.authoring_max_calls,
+            "wall_s": stats.authoring_wall_s,
+            "calls": stats.authoring_calls,
+            "end": stats.authoring_end,
+        },
         "rejected_targets": loop.stats.outcomes[TickOutcome.REJECTED],
         "faults": loop.stats.outcomes[TickOutcome.FAULT],
         "watchdog_trips": loop.stats.watchdog_trips,
@@ -143,7 +160,9 @@ def run_episode(
     host = LiveHost(FakeEnv(SCENARIOS[scenario]), FAKE_BRIEF, config)
     url = host.serve()
     done = threading.Event()
-    clock_prompt = clock_text(clock, max_ticks / CONTROL_HZ, latency_scale)
+    clock_prompt = clock_text(
+        clock, max_ticks / CONTROL_HZ, latency_scale, config.authoring_budget_s, config.authoring_max_calls
+    )
     worker, result = start_agents(condition, url, folder, FAKE_BRIEF, clock_prompt, done)
     host.run()
     done.set()
@@ -162,7 +181,10 @@ def run_remote_agents(condition: str, url: str, folder: Path, poll_s: float = 1.
 
     info = live_client.request(url, "info", "driver")
     brief = Brief.from_dict(info["brief"])
-    clock_prompt = clock_text(ClockMode(info["clock_mode"]), info["horizon_s"], info["latency_scale"])
+    clock_prompt = clock_text(
+        ClockMode(info["clock_mode"]), info["horizon_s"], info["latency_scale"],
+        info["authoring_budget_s"], info["authoring_max_calls"],
+    )
     done = threading.Event()
     worker, result = start_agents(condition, url, folder, brief, clock_prompt, done)
     failures = 0

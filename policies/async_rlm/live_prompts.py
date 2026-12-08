@@ -105,16 +105,38 @@ def sub_setup_text(brief: Brief) -> str:
     return robot_text(brief) + "\n" + PROGRAM_CONTRACT
 
 
-def clock_text(clock: ClockMode, horizon_s: float, latency_scale: float = 1.0) -> str:
+def authoring_text(budget_s: float | None, max_calls: int | None) -> str:
+    """The statement of the authoring phase, for the conditions that write programs."""
+
+    if budget_s is None:
+        return ""
+    calls = "" if max_calls is None else f" and {max_calls} model calls (all agents together)"
+    return (
+        f"Authoring phase: when the episode starts the robot is frozen in its initial state and simulated\n"
+        f"time does not advance. You have up to {budget_s:g} s of wall time{calls} to write the first\n"
+        f"program; model calls in this phase cost no simulated time. The robot starts moving the moment the\n"
+        f"first program is accepted, or when the budget runs out (it then holds still until a program\n"
+        f"arrives). From then on the clock below applies.\n"
+    )
+
+
+def clock_text(
+    clock: ClockMode, horizon_s: float, latency_scale: float = 1.0,
+    authoring_budget_s: float | None = None, authoring_max_calls: int | None = None,
+) -> str:
     """The explicit clock statement every agent prompt carries."""
 
+    return authoring_text(authoring_budget_s, authoring_max_calls) + _clock_only(clock, horizon_s, latency_scale)
+
+
+def _clock_only(clock: ClockMode, horizon_s: float, latency_scale: float) -> str:
     if clock is ClockMode.VIRTUAL:
         return (
             f"Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\n"
             f"of simulated time, and the last program or target keeps running until it is replaced. Every\n"
             f"second a model call takes lets {15 * latency_scale:g} control ticks run before its result lands (latency\n"
             f"scale {latency_scale:g}x); code you run between model calls costs no simulated time. The episode\n"
-            f"horizon is {horizon_s:g} s of simulated time, counted from the start of the episode.\n"
+            f"horizon is {horizon_s:g} s of simulated time, counted from when the robot starts moving.\n"
         )
     if clock is ClockMode.PAUSED:
         return (
