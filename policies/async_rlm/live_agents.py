@@ -29,6 +29,7 @@ from policies.async_rlm.png import encode_png
 PRIME_AGENT = Path(os.environ.get("PRIME_AGENT_BIN", Path.home() / ".capy/work/asyncrlm/pa-prefix/bin/prime-agent"))
 CODEX = os.environ.get("CODEX_BIN", "codex")
 ASTRA = "gpt-6-astra"
+LUNA = "gpt-6-luna"
 TARGET_HOLD_TICKS = 5
 _RUN_LOCK = threading.Lock()
 
@@ -131,29 +132,31 @@ def _write_images(images: dict, folder: Path, label: str) -> list[Path]:
 
 def codex_call(
     prompt: str, images: list[Path], workdir: Path, label: str, run: AgentRun, clock: tuple[str, str],
-    timeout_s: float = 180.0,
+    timeout_s: float = 180.0, model: str = ASTRA,
 ) -> str:
     """One stateless gpt-6-astra (medium) call through Codex CLI; returns the final message, logs events.
 
     ``clock`` is (host url, agent name): the call is reported to the host, which records its latency and,
-    under the virtual clock, lets the result land only after the matching number of ticks. Adds the call
-    and its tokens to ``run``. Raises on a timeout or a missing answer.
+    under the virtual clock, lets the result land only after the matching number of ticks. ``model`` is
+    gpt-6-astra unless the caller is an RLM sub-LM. Adds the call, its model and its tokens to ``run``.
+    Raises on a timeout or a missing answer.
     """
 
     answer = workdir / f"{label}_answer.txt"
     command = [
-        CODEX, "exec", "-m", ASTRA, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
+        CODEX, "exec", "-m", model, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
         "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
     ]
     for path in images:
         command += ["-i", str(path)]
     command += ["--", prompt]
-    with live_client.model_call(*clock):
+    with live_client.model_call(*clock, f"codex-cli/{model}"):
         result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=timeout_s)
     (workdir / f"{label}_events.jsonl").write_text(result.stdout)
     turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     completed = [t for t in turns if t.get("type") == "turn.completed"]
     with _RUN_LOCK:
+        run.models.add(f"codex-cli/{model}")
         run.model_calls += max(1, len(completed))
         for t in completed:
             usage = t.get("usage", {})
@@ -172,7 +175,7 @@ def run_codex_per_step(
 
     workdir.mkdir(parents=True, exist_ok=True)
     host = live_client.Host("per_step", url)
-    run = AgentRun(log_dir=str(workdir), models={f"codex-cli/{ASTRA}"})
+    run = AgentRun(log_dir=str(workdir))
     previous: list[str] = []
     step = 0
     while not done.is_set():

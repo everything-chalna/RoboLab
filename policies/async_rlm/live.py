@@ -93,6 +93,7 @@ class CallRecord:
     """One model call: the tick it started at, its measured wall latency and the tick its result landed."""
 
     agent: str
+    model: str
     start_tick: int
     latency_s: float
     land_tick: int
@@ -153,6 +154,7 @@ class LiveHost:
         self._registered: set[str] = set()
         self._waiting: dict[str, int] = {}
         self._calls: dict[str, tuple[int, float]] = {}
+        self._call_models: dict[str, str] = {}
         self._delegating: set[str] = set()
         self._accepted = 0
         self.sources: dict[int, str] = {}
@@ -290,10 +292,11 @@ class LiveHost:
             self._waiting.pop(agent, None)
             return self._status()
 
-    def call_start(self, agent: str) -> dict:
+    def call_start(self, agent: str, model: str = "") -> dict:
         with self._cv:
             self._await_start(agent)
             self._calls[agent] = (self.tick, time.monotonic())
+            self._call_models[agent] = model
             self._cv.notify_all()
             return self._status()
 
@@ -309,7 +312,8 @@ class LiveHost:
                 while self.tick < land and not self.done:
                     self._cv.wait(timeout=0.5)
                 self._waiting.pop(agent, None)
-            self.stats.calls.append(CallRecord(agent, start_tick, round(latency_s, 3), self.tick))
+            model = self._call_models.pop(agent, "")
+            self.stats.calls.append(CallRecord(agent, model, start_tick, round(latency_s, 3), self.tick))
             self._cv.notify_all()
             return self._status()
 

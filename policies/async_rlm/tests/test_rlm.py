@@ -20,7 +20,8 @@ def test_code_block_takes_the_first_fenced_block():
 def _repl(mode, monkeypatch, tmp_path, delay_s):
     program = grasp_program(FakeEnvConfig().object_xy)
 
-    def fake_call(prompt, images, workdir, label, run, clock, timeout_s=180.0):
+    def fake_call(prompt, images, workdir, label, run, clock, timeout_s=180.0, model="gpt-6-astra"):
+        assert model == "gpt-6-luna"
         time.sleep(delay_s)
         return "```python\n" + program + "```"
 

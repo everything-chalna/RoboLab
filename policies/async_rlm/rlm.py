@@ -6,7 +6,9 @@
 The root LM never sees images or state in its prompt. It writes ```repl code
 that runs in a persistent Python namespace holding the live host client and
 ``llm_query``, which calls a sub-LM (the same model, depth one, as in the
-paper) on a prompt and chosen camera frames. Programs reach the robot only
+paper) on a prompt and chosen camera frames. As in the paper's big-root /
+small-sub split, the root is gpt-6-astra and sub-LMs are gpt-6-luna, both
+with medium reasoning. Programs reach the robot only
 from sub-LM replies asked for with ``propose=True``; the root watches,
 decides and delegates. The two modes differ only in
 whether the root waits for its sub-calls:
@@ -38,10 +40,11 @@ from pathlib import Path
 
 from policies.async_rlm import live_client
 from policies.async_rlm.contract import CAMERA_NAMES
-from policies.async_rlm.live_agents import ASTRA, AgentRun, _write_images, codex_call
+from policies.async_rlm.live_agents import LUNA, AgentRun, _write_images, codex_call
 from policies.async_rlm.live_prompts import RLM_MODES, RLM_ROOT, RLM_SUB, SINGLE
 
 OUTPUT_LIMIT = 2000
+SUB_MODEL = LUNA
 CODE_BLOCK = re.compile(r"```(?:repl|python|py)?[ \t]*\n(.*?)```", re.DOTALL)
 
 
@@ -56,7 +59,7 @@ def run_single(url: str, workdir: Path, done: threading.Event, clock: str, setup
     """One program written from the first view; the host accepts no second one."""
 
     workdir.mkdir(parents=True, exist_ok=True)
-    run = AgentRun(log_dir=str(workdir), models={f"codex-cli/{ASTRA}"})
+    run = AgentRun(log_dir=str(workdir))
     host = live_client.Host("writer", url)
     view = host.view()
     obs = view["obs"]
@@ -117,7 +120,9 @@ class Repl:
         def work() -> dict:
             result = {"id": call_id, "request": prompt[:300], "reply": "", "proposal": None}
             try:
-                result["reply"] = codex_call(text, paths, self.workdir, call_id, self.run, (self.url, call_id))
+                result["reply"] = codex_call(
+                    text, paths, self.workdir, call_id, self.run, (self.url, call_id), model=SUB_MODEL
+                )
                 source = code_block(result["reply"]) if propose else None
                 if source is not None:
                     result["proposal"] = live_client.request(
@@ -176,7 +181,7 @@ def run_rlm(
     """Root turn loop: prompt with the transcript, run the reply's repl block, repeat until the episode ends."""
 
     workdir.mkdir(parents=True, exist_ok=True)
-    run = AgentRun(log_dir=str(workdir), models={f"codex-cli/{ASTRA}"})
+    run = AgentRun(log_dir=str(workdir))
     repl = Repl(mode, url, workdir, clock, setup, run)
     system = clock + "\n" + setup + "\n\n" + RLM_ROOT.format(mode=RLM_MODES[mode])
     transcript: list[str] = []

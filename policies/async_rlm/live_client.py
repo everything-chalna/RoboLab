@@ -36,13 +36,13 @@ def request(url: str, method: str, agent: str, **args):
 
 
 @contextlib.contextmanager
-def model_call(url: str, agent: str):
+def model_call(url: str, agent: str, model: str):
     """Report one model call to the host: its start tick and measured latency.
 
     Under the virtual clock the exit blocks until the tick the result lands.
     """
 
-    request(url, "call_start", agent)
+    request(url, "call_start", agent, model=model)
     start = time.monotonic()
     try:
         yield
