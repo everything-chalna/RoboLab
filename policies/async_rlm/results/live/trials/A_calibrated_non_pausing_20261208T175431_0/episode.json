@@ -1,0 +1,212 @@
+{
+ "condition": "A",
+ "scenario": "calibrated",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 101.0,
+ "sim_time_s": 101.0,
+ "wall_time_s": 100.943,
+ "paused_wall_s": 0.003,
+ "swaps": [
+  {
+   "tick": 143,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 142,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 330,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 183,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 500,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 166,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 650,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 146,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 797,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 143,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 940,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 139,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1067,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 123,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1204,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 133,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1299,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 91,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1400,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 97,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1510,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 106,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 143,
+   "wall_s": 9.532,
+   "author": "per_step",
+   "based_on_tick": 1,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 330,
+   "wall_s": 21.991,
+   "author": "per_step",
+   "based_on_tick": 147,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 500,
+   "wall_s": 33.286,
+   "author": "per_step",
+   "based_on_tick": 334,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 650,
+   "wall_s": 43.314,
+   "author": "per_step",
+   "based_on_tick": 504,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 797,
+   "wall_s": 53.106,
+   "author": "per_step",
+   "based_on_tick": 654,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 940,
+   "wall_s": 62.63,
+   "author": "per_step",
+   "based_on_tick": 801,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 1067,
+   "wall_s": 71.127,
+   "author": "per_step",
+   "based_on_tick": 944,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1204,
+   "wall_s": 80.271,
+   "author": "per_step",
+   "based_on_tick": 1071,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1299,
+   "wall_s": 86.579,
+   "author": "per_step",
+   "based_on_tick": 1208,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1400,
+   "wall_s": 93.309,
+   "author": "per_step",
+   "based_on_tick": 1303,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1510,
+   "wall_s": 100.645,
+   "author": "per_step",
+   "based_on_tick": 1404,
+   "version": 11,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 143,
+ "model_calls": 11,
+ "tokens": 207122,
+ "api_equivalent_usd": 0.0,
+ "agent_errors": []
+}

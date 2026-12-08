@@ -1,0 +1,44 @@
+{
+ "condition": "C",
+ "scenario": "calibrated",
+ "clock_mode": "paused",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator pauses while you think. Sim time advances only while every registered\nagent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\nruns at 15 Hz while it advances. The episode horizon is 120 s of sim time.\n",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 4.333,
+ "sim_time_s": 4.333,
+ "wall_time_s": 26.067,
+ "paused_wall_s": 21.856,
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "parent"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 16.347,
+   "author": "parent",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 0,
+ "model_calls": 16,
+ "tokens": 205581,
+ "api_equivalent_usd": 0.9031,
+ "agent_errors": []
+}

@@ -1,0 +1,59 @@
+{
+ "condition": "C",
+ "scenario": "slip",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 104.067,
+ "sim_time_s": 104.067,
+ "wall_time_s": 104.01,
+ "paused_wall_s": 0.004,
+ "swaps": [
+  {
+   "tick": 290,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 213,
+   "reason": "",
+   "author": "parent"
+  },
+  {
+   "tick": 1508,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 256,
+   "reason": "",
+   "author": "rewriter"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 290,
+   "wall_s": 19.287,
+   "author": "parent",
+   "based_on_tick": 77,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 1508,
+   "wall_s": 100.376,
+   "author": "rewriter",
+   "based_on_tick": 1252,
+   "version": 2,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 290,
+ "model_calls": 16,
+ "tokens": 205261,
+ "api_equivalent_usd": 0.8442,
+ "agent_errors": []
+}

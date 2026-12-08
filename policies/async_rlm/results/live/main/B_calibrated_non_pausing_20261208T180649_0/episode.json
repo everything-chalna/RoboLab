@@ -1,0 +1,42 @@
+{
+ "condition": "B",
+ "scenario": "calibrated",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 26.133,
+ "sim_time_s": 26.133,
+ "wall_time_s": 26.072,
+ "paused_wall_s": 0.001,
+ "swaps": [
+  {
+   "tick": 324,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 265,
+   "reason": "",
+   "author": "writer"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 324,
+   "wall_s": 21.607,
+   "author": "writer",
+   "based_on_tick": 59,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 324,
+ "model_calls": 3,
+ "tokens": 39616,
+ "api_equivalent_usd": 0.2066,
+ "agent_errors": []
+}

@@ -1,0 +1,280 @@
+{
+ "main/A_calibrated_non_pausing_20261208T180715_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 13
+ },
+ "main/A_calibrated_non_pausing_20261208T182240_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 11
+ },
+ "main/A_calibrated_non_pausing_20261208T183738_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 11
+ },
+ "main/A_calibrated_paused_20261208T181459_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 12
+ },
+ "main/A_calibrated_paused_20261208T183009_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 12
+ },
+ "main/A_calibrated_paused_20261208T184542_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 12
+ },
+ "main/A_slip_non_pausing_20261208T180345_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 12
+ },
+ "main/A_slip_non_pausing_20261208T181916_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 13
+ },
+ "main/A_slip_non_pausing_20261208T183423_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 12
+ },
+ "main/A_slip_paused_20261208T181109_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 18
+ },
+ "main/A_slip_paused_20261208T182627_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 18
+ },
+ "main/A_slip_paused_20261208T184150_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 18
+ },
+ "main/B_calibrated_non_pausing_20261208T180649_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/B_calibrated_non_pausing_20261208T182212_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/B_calibrated_non_pausing_20261208T183714_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/B_slip_non_pausing_20261208T180310_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/B_slip_non_pausing_20261208T181843_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/B_slip_non_pausing_20261208T183353_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 3
+  },
+  "thinking_level_entries": {
+   "medium": 1
+  },
+  "valid": true
+ },
+ "main/C_calibrated_non_pausing_20261208T180557_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 16
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_calibrated_non_pausing_20261208T182124_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 15
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_calibrated_non_pausing_20261208T183623_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 15
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_calibrated_paused_20261208T181401_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 17
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_calibrated_paused_20261208T182908_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 15
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_calibrated_paused_20261208T184449_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 16
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_non_pausing_20261208T180106_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 17
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_non_pausing_20261208T181646_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 16
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_non_pausing_20261208T183204_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 15
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_paused_20261208T180917_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 14
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_paused_20261208T182426_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 16
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "main/C_slip_paused_20261208T183935_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 22
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "trials/A_calibrated_non_pausing_20261208T175431_0": {
+  "driver": "codex exec",
+  "model_flag": "-m gpt-6-astra",
+  "effort_flag": "model_reasoning_effort=\"medium\"",
+  "calls": 11
+ },
+ "trials/C_nudge_non_pausing_20261208T175618_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 15
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ },
+ "trials/C_slip_non_pausing_20261208T175821_0": {
+  "driver": "prime-agent",
+  "assistant_calls_by_model": {
+   "openai-codex/gpt-6-astra": 16
+  },
+  "thinking_level_entries": {
+   "medium": 4
+  },
+  "valid": true
+ }
+}
