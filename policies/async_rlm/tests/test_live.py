@@ -6,15 +6,16 @@ import time
 
 from policies.async_rlm.agents import ClockMode
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig
-from policies.async_rlm.live import LiveConfig, LiveHost
-from policies.async_rlm.live_client import Host
+from policies.async_rlm.live import Brief, LiveConfig, LiveHost
+from policies.async_rlm.live_client import Host, request
+from policies.async_rlm.live_prompts import FAKE_BRIEF
 from policies.async_rlm.mock import grasp_program
 
 FAST = 300.0
 
 
 def start(config):
-    host = LiveHost(FakeEnv(), "lift the cube", config)
+    host = LiveHost(FakeEnv(), FAKE_BRIEF, config)
     url = host.serve()
     runner = threading.Thread(target=host.run, daemon=True)
     return host, url, runner
@@ -63,7 +64,7 @@ def test_single_program_condition_refuses_second_program():
 
 def test_live_view_carries_no_object_coordinates():
     config = FakeEnvConfig(object_xy=(0.6173, 0.1789))
-    host = LiveHost(FakeEnv(config), "lift the cube", LiveConfig())
+    host = LiveHost(FakeEnv(config), FAKE_BRIEF, LiveConfig())
     text = str(host.view("probe"))
     assert "0.6173" not in text and "0.1789" not in text
 
@@ -120,3 +121,14 @@ def test_paused_clock_runs_freely_once_the_single_writer_leaves():
     runner.join(timeout=10)
     host.close()
     assert host.stats.end_reason == "success"
+
+
+def test_info_round_trips_the_brief_and_clock_over_http():
+    config = LiveConfig(clock_mode=ClockMode.PAUSED, max_ticks=300, expected_agents=("writer",))
+    host = LiveHost(FakeEnv(), FAKE_BRIEF, config)
+    url = host.serve()
+    info = request(url, "info", "driver")
+    host.close()
+    assert Brief.from_dict(info["brief"]) == FAKE_BRIEF
+    assert info["clock_mode"] == "paused" and info["horizon_s"] == 20.0 and info["expected_agents"] == ["writer"]
+    assert not host.stats.checkin_s

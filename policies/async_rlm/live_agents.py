@@ -16,14 +16,12 @@ from pathlib import Path
 
 from policies.async_rlm import live_client
 from policies.async_rlm.contract import CAMERA_NAMES, Image
-from policies.async_rlm.live import CAMERA_GUIDE
 from policies.async_rlm.live_prompts import (
     MODEL_SELECTOR,
     PARENT_B,
     PARENT_C,
     PER_STEP,
     ROLES,
-    SETUP,
     THINKING,
 )
 from policies.async_rlm.png import encode_png
@@ -80,16 +78,16 @@ def _count_prime_calls(roots: list[Path], run: AgentRun) -> None:
 
 
 def run_prime_agent(
-    condition: str, url: str, workdir: Path, done: threading.Event, clock: str, grace_s: float = 90.0
+    condition: str, url: str, workdir: Path, done: threading.Event, clock: str, setup: str, grace_s: float = 90.0
 ) -> AgentRun:
     """Run one Prime Agent parent (B: single writer, C: parent plus three sub-agents) until the episode ends."""
 
     workdir.mkdir(parents=True, exist_ok=True)
     shutil.copy(live_client.__file__, workdir / "live_client.py")
-    (workdir / "setup.md").write_text(clock + "\n" + SETUP)
+    (workdir / "setup.md").write_text(clock + "\n" + setup)
     for name, text in ROLES.items():
         (workdir / f"{name}.md").write_text(text)
-    prompt = clock + "\n" + SETUP + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
+    prompt = clock + "\n" + setup + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
     sessions = workdir / "sessions"
     command = [
         str(PRIME_AGENT), "-p", "--mode", "json", "--provider", "openai-codex", "--model", ASTRA,
@@ -135,7 +133,7 @@ def _constant_program(target: dict) -> str:
 
 
 def run_codex_per_step(
-    url: str, workdir: Path, done: threading.Event, clock: str, call_timeout_s: float = 180.0
+    url: str, workdir: Path, done: threading.Event, clock: str, robot: str, call_timeout_s: float = 180.0
 ) -> AgentRun:
     """Condition A: one Codex call per held target, like RoboLab's agent_eef policy."""
 
@@ -149,7 +147,7 @@ def run_codex_per_step(
         if view["done"]:
             break
         obs = view["obs"]
-        prompt = clock + "\n" + SETUP.split("A controller program")[0] + "\n" + PER_STEP.format(
+        prompt = clock + "\n" + robot + "\n" + PER_STEP.format(
             tick=obs["tick"],
             ee_pos=[round(v, 4) for v in obs["ee_pos"]],
             gripper=obs["gripper_pos"],
@@ -178,7 +176,7 @@ def run_codex_per_step(
             reply = json.loads(answer.read_text().strip().strip("`").removeprefix("json").strip())
             target = {
                 "position": [float(v) for v in reply["position"]],
-                "quaternion_wxyz": [1.0, 0.0, 0.0, 0.0],
+                "quaternion_wxyz": [float(v) for v in obs["ee_quat"]],
                 "gripper": float(reply["gripper"]),
             }
             outcome = host.propose(_constant_program(target))

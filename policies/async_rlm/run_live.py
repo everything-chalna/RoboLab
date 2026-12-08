@@ -19,12 +19,13 @@ import threading
 import time
 from pathlib import Path
 
+from policies.async_rlm import live_client
 from policies.async_rlm.agents import ClockMode
 from policies.async_rlm.contract import CONTROL_HZ
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
-from policies.async_rlm.live import LiveConfig, LiveHost
-from policies.async_rlm.live_agents import run_codex_per_step, run_prime_agent
-from policies.async_rlm.live_prompts import EXPECTED_AGENTS, GOAL, clock_text
+from policies.async_rlm.live import Brief, LiveConfig, LiveHost
+from policies.async_rlm.live_agents import AgentRun, run_codex_per_step, run_prime_agent
+from policies.async_rlm.live_prompts import EXPECTED_AGENTS, FAKE_BRIEF, clock_text, robot_text, setup_text
 from policies.async_rlm.watchdog import TickOutcome
 
 SCENARIOS = {
@@ -34,45 +35,49 @@ SCENARIOS = {
 }
 
 
-def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int) -> dict:
-    config = LiveConfig(
+def live_config(condition: str, clock: ClockMode, max_ticks: int) -> LiveConfig:
+    return LiveConfig(
         clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "B" else None,
         expected_agents=EXPECTED_AGENTS[condition],
     )
-    host = LiveHost(FakeEnv(SCENARIOS[scenario]), GOAL, config)
-    url = host.serve()
-    done = threading.Event()
-    agent_result = {}
-    clock_prompt = clock_text(clock is ClockMode.PAUSED, max_ticks / CONTROL_HZ)
+
+
+def start_agents(
+    condition: str, url: str, folder: Path, brief: Brief, clock_prompt: str, done: threading.Event
+) -> tuple[threading.Thread, dict]:
+    """Run the condition's agents in a thread; the returned dict gets "run" when they finish."""
+
+    result: dict = {}
 
     def agent() -> None:
         if condition == "A":
-            agent_result["run"] = run_codex_per_step(url, folder / "agent", done, clock_prompt)
+            result["run"] = run_codex_per_step(url, folder / "agent", done, clock_prompt, robot_text(brief))
         else:
-            agent_result["run"] = run_prime_agent(condition, url, folder / "agent", done, clock_prompt)
+            result["run"] = run_prime_agent(condition, url, folder / "agent", done, clock_prompt, setup_text(brief))
 
     worker = threading.Thread(target=agent, daemon=True)
     worker.start()
-    stats = host.run()
-    done.set()
-    worker.join(timeout=300)
-    host.close()
-    run = agent_result.get("run")
+    return worker, result
+
+
+def host_record(host: LiveHost, condition: str, scenario: str, folder: Path) -> dict:
+    """The host half of episode.json; also writes every accepted program under folder/programs."""
+
+    stats = host.stats
     loop = host.loop
     authors = {p.version: p.author for p in stats.proposals if p.version is not None}
     success_tick = loop.stats.success_tick
+    hz = host.config.hz
     record = {
         "condition": condition,
         "scenario": scenario,
-        "clock_mode": clock.value,
-        "model": "gpt-6-astra",
-        "reasoning_effort": "medium",
-        "explicit_clock_prompt": True,
-        "clock_prompt": clock_prompt,
+        "clock_mode": host.config.clock_mode.value,
+        "goal": host.brief.goal,
         "success": success_tick is not None,
         "end_reason": stats.end_reason,
-        "sim_time_to_success_s": None if success_tick is None else round(success_tick / CONTROL_HZ, 3),
-        "sim_time_s": round(host.tick / CONTROL_HZ, 3),
+        "sim_time_to_success_s": None if success_tick is None else round(success_tick / hz, 3),
+        "sim_time_s": round(host.tick / hz, 3),
+        "horizon_s": host.config.max_ticks / hz,
         "wall_time_s": stats.wall_s,
         "paused_wall_s": round(stats.paused_wall_s, 3),
         "prestart_wall_s": stats.prestart_wall_s,
@@ -86,17 +91,70 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
         "faults": loop.stats.outcomes[TickOutcome.FAULT],
         "watchdog_trips": loop.stats.watchdog_trips,
         "holding_ticks": loop.stats.outcomes[TickOutcome.HOLDING],
+    }
+    programs = folder / "programs"
+    programs.mkdir(parents=True, exist_ok=True)
+    for version, source in host.sources.items():
+        (programs / f"v{version}_{authors.get(version, 'unknown')}.py").write_text(source)
+    return record
+
+
+def agent_record(run: AgentRun | None, clock_prompt: str) -> dict:
+    """The agent half of episode.json."""
+
+    return {
+        "model": "gpt-6-astra",
+        "reasoning_effort": "medium",
+        "explicit_clock_prompt": True,
+        "clock_prompt": clock_prompt,
         "model_calls": run.model_calls if run else None,
         "tokens": run.tokens if run else None,
         "api_equivalent_usd": round(run.api_equivalent_usd, 4) if run else None,
         "models_seen": sorted(run.models) if run else [],
         "agent_errors": run.errors if run else ["agent thread did not finish"],
     }
+
+
+def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int) -> dict:
+    host = LiveHost(FakeEnv(SCENARIOS[scenario]), FAKE_BRIEF, live_config(condition, clock, max_ticks))
+    url = host.serve()
+    done = threading.Event()
+    clock_prompt = clock_text(clock is ClockMode.PAUSED, max_ticks / CONTROL_HZ)
+    worker, result = start_agents(condition, url, folder, FAKE_BRIEF, clock_prompt, done)
+    host.run()
+    done.set()
+    worker.join(timeout=300)
+    host.close()
+    record = {**host_record(host, condition, scenario, folder), **agent_record(result.get("run"), clock_prompt)}
     (folder / "episode.json").write_text(json.dumps(record, indent=1) + "\n")
-    programs = folder / "programs"
-    programs.mkdir(exist_ok=True)
-    for version, source in host.sources.items():
-        (programs / f"v{version}_{authors.get(version, 'unknown')}.py").write_text(source)
+    return record
+
+
+def run_remote_agents(condition: str, url: str, folder: Path, poll_s: float = 1.0) -> dict:
+    """Run agents against a host in another process (the pod, through the SSH tunnel) until it ends.
+
+    Returns the agent half of episode.json; the host process writes the other half.
+    """
+
+    info = live_client.request(url, "info", "driver")
+    brief = Brief.from_dict(info["brief"])
+    clock_prompt = clock_text(info["clock_mode"] == ClockMode.PAUSED.value, info["horizon_s"])
+    done = threading.Event()
+    worker, result = start_agents(condition, url, folder, brief, clock_prompt, done)
+    failures = 0
+    while failures < 5:
+        time.sleep(poll_s)
+        try:
+            if live_client.request(url, "status", "driver")["done"]:
+                break
+            failures = 0
+        except OSError:
+            failures += 1
+    done.set()
+    worker.join(timeout=300)
+    record = agent_record(result.get("run"), clock_prompt)
+    if failures >= 5:
+        record["agent_errors"].append("host became unreachable before the episode ended")
     return record
 
 

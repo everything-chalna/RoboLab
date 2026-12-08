@@ -21,6 +21,18 @@ import os
 import urllib.request
 
 
+def request(url: str, method: str, agent: str, **args):
+    """One RPC call to the host; raises RuntimeError with the host's message on failure."""
+
+    body = json.dumps({"method": method, "agent": agent, "args": args}).encode()
+    http_request = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(http_request, timeout=700) as response:
+        payload = json.loads(response.read())
+    if not payload["ok"]:
+        raise RuntimeError(payload["error"])
+    return payload["result"]
+
+
 class Host:
     def __init__(self, agent: str, url: str | None = None) -> None:
         self.agent = agent
@@ -29,13 +41,7 @@ class Host:
         self.call("register")
 
     def call(self, method: str, **args):
-        body = json.dumps({"method": method, "agent": self.agent, "args": args}).encode()
-        request = urllib.request.Request(self.url, body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=700) as response:
-            payload = json.loads(response.read())
-        if not payload["ok"]:
-            raise RuntimeError(payload["error"])
-        return payload["result"]
+        return request(self.url, method, self.agent, **args)
 
     def view(self, history: int | None = None) -> dict:
         result = self.call("view", history=history)
@@ -55,6 +61,9 @@ class Host:
 
     def wait_ticks(self, count: int) -> dict:
         return self.call("wait_ticks", count=count)
+
+    def info(self) -> dict:
+        return self.call("info")
 
     def status(self) -> dict:
         return self.call("status")

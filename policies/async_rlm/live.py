@@ -29,10 +29,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from policies.async_rlm.agents import ClockMode
-from policies.async_rlm.contract import CONTROL_HZ, SafeTarget
-from policies.async_rlm.env import CAMERAS, FakeEnv
+from policies.async_rlm.contract import CAMERA_NAMES, CONTROL_HZ, SafeTarget
+from policies.async_rlm.env import Env
 from policies.async_rlm.loop import HostLoop, LoopConfig, LoopStats
-from policies.async_rlm.safety import Rejected
+from policies.async_rlm.safety import Rejected, SafetyChecker, SafetyLimits
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,23 @@ class LiveConfig:
     view_history: int = 15
     expected_agents: tuple[str, ...] = ()
     prestart_timeout_s: float = 300.0
+
+
+@dataclass(frozen=True)
+class Brief:
+    """What the agents are told about the task and robot; the host serves it through ``info``."""
+
+    goal: str
+    robot: str
+    cameras: str
+    limits: SafetyLimits = SafetyLimits()
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Brief:
+        """Inverse of ``dataclasses.asdict`` after a JSON round trip (lists back to tuples)."""
+
+        limits = {k: tuple(v) if isinstance(v, list) else v for k, v in data["limits"].items()}
+        return cls(**{**data, "limits": SafetyLimits(**limits)})
 
 
 @dataclass(frozen=True)
@@ -85,9 +102,6 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-CAMERA_GUIDE = "\n".join(camera.describe() for camera in CAMERAS)
-
-
 class LiveHost:
     """Owns the env, loop and registry; every agent-facing method takes ``_cv``.
 
@@ -101,9 +115,12 @@ class LiveHost:
     paused mode a tick runs only when every registered agent is in ``_waiting``.
     """
 
-    def __init__(self, env: FakeEnv, goal: str, config: LiveConfig = LiveConfig()) -> None:
+    def __init__(self, env: Env, brief: Brief, config: LiveConfig = LiveConfig()) -> None:
         self.config = config
-        self.loop = HostLoop(env, _NoAgents(), goal, LoopConfig(max_ticks=config.max_ticks))
+        self.brief = brief
+        self.loop = HostLoop(
+            env, _NoAgents(), brief.goal, LoopConfig(max_ticks=config.max_ticks), SafetyChecker(brief.limits)
+        )
         self.loop.buffer.append(env.observe())
         self.stats = LiveStats(self.loop.stats)
         self.tick = 0
@@ -164,6 +181,19 @@ class LiveHost:
         with self._cv:
             return self._status()
 
+    def info(self, agent: str) -> dict:
+        """Everything an agent driver needs to build prompts; carries no scene state."""
+
+        config = self.config
+        return {
+            "brief": dataclasses.asdict(self.brief),
+            "hz": config.hz,
+            "horizon_s": config.max_ticks / config.hz,
+            "clock_mode": config.clock_mode.value,
+            "max_programs": config.max_programs,
+            "expected_agents": list(config.expected_agents),
+        }
+
     def _status(self) -> dict:
         current = self.loop.registry.current
         return {
@@ -190,9 +220,9 @@ class LiveHost:
                     for o in view.history[-count:]
                 ],
                 "images": {
-                    camera.name: _jsonable(image) for camera, image in zip(CAMERAS, latest.images)
+                    name: _jsonable(image) for name, image in zip(CAMERA_NAMES, latest.images)
                 },
-                "cameras": CAMERA_GUIDE,
+                "cameras": self.brief.cameras,
                 "swap_log": _jsonable(view.swap_log),
                 "current_version": view.current_version,
                 "done": self.done,
@@ -236,7 +266,7 @@ class LiveHost:
             return True
         return self._registered <= set(self._waiting)
 
-    def serve(self) -> str:
+    def serve(self, port: int = 0) -> str:
         host = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -245,7 +275,7 @@ class LiveHost:
                 method = body.get("method")
                 args = body.get("args", {})
                 handlers = {
-                    "register": host.register, "reserve": host.reserve, "leave": host.leave, "status": lambda agent: host.status(),
+                    "register": host.register, "reserve": host.reserve, "leave": host.leave, "status": lambda agent: host.status(), "info": host.info,
                     "view": host.view, "propose": host.propose, "wait_ticks": host.wait_ticks,
                 }
                 try:
@@ -262,7 +292,7 @@ class LiveHost:
             def log_message(self, *args) -> None:
                 pass
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         return f"http://127.0.0.1:{self._server.server_address[1]}"
 
@@ -300,6 +330,9 @@ class LiveHost:
                 if self.loop.env.succeeded():
                     self.loop.stats.success_tick = self.tick
                     self._finish("success")
+                    break
+                if self.loop.env.terminated():
+                    self._finish("env_terminated")
                     break
                 next_due += period
                 delay = next_due - time.monotonic()

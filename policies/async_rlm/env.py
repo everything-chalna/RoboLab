@@ -23,6 +23,9 @@ class Env(Protocol):
     def succeeded(self) -> bool:
         """Host-side success check; never exposed to the agent side."""
 
+    def terminated(self) -> bool:
+        """True once the env has ended the episode on its own (success, failure or its time limit)."""
+
 
 @dataclass(frozen=True)
 class FakeEnvConfig:
@@ -101,6 +104,7 @@ CAMERAS = (
     OrthoCamera(CAMERA_NAMES[1], 96, 0, 0.2, 0.8, 2, 0.6, 0.0),
     OrthoCamera(CAMERA_NAMES[2], 64, 0, -0.1, 0.1, 1, -0.1, 0.1, centred_on_eef=True),
 )
+CAMERA_GUIDE = "\n".join(camera.describe() for camera in CAMERAS)
 TABLE_RGB = (200, 200, 200)
 CUBE_RGB = (220, 30, 30)
 EEF_RGB = (30, 60, 220)
@@ -151,6 +155,9 @@ class FakeEnv:
 
     def succeeded(self) -> bool:
         return self._attached and self._object[2] >= self.config.success_height_m
+
+    def terminated(self) -> bool:
+        return False
 
     def _next_gripper(self, command: float) -> float:
         config = self.config
