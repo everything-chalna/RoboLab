@@ -6,7 +6,17 @@ import io
 import pytest
 
 from policies.async_rlm.contract import SafeTarget
-from policies.async_rlm.env import CAMERAS, CUBE_RGB, DOWN_QUAT, EEF_RGB, FakeEnv, FakeEnvConfig, Nudge, RoboLabAdapter
+from policies.async_rlm.env import (
+    CAMERAS,
+    CUBE_RGB,
+    DOWN_QUAT,
+    EEF_RGB,
+    FakeEnv,
+    FakeEnvConfig,
+    Nudge,
+    RoboLabAdapter,
+    Slip,
+)
 from policies.async_rlm.png import encode_png
 
 
@@ -86,3 +96,19 @@ def test_png_round_trips_through_pillow():
     decoded = pil.open(io.BytesIO(encode_png(image)))
     assert decoded.size == (image.width, image.height)
     assert decoded.convert("RGB").tobytes() == image.pixels
+
+
+def test_slip_drops_cube_once_and_leaves_gripper_empty():
+    config = FakeEnvConfig(slip=Slip(trigger_z=0.08, dx=-0.05, dy=0.0))
+    env = FakeEnv(config)
+    x, y = config.object_xy
+    drive(env, (x, y, 0.12), 0.0, 40)
+    drive(env, (x, y, 0.02), 0.0, 15)
+    drive(env, (x, y, 0.02), 1.0, 4)
+    drive(env, (x, y, 0.2), 1.0, 25)
+    assert env.observe().gripper_pos == 1.0 and not env.succeeded()
+    drive(env, (x, y, 0.2), 0.0, 5)
+    drive(env, (x - 0.05, y, 0.02), 0.0, 25)
+    drive(env, (x - 0.05, y, 0.02), 1.0, 4)
+    drive(env, (x - 0.05, y, 0.2), 1.0, 25)
+    assert env.succeeded()

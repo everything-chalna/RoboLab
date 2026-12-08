@@ -38,11 +38,21 @@ class FakeEnvConfig:
     workspace_min: Vec3 = (0.2, -0.4, 0.0)
     workspace_max: Vec3 = (0.8, 0.4, 0.6)
     nudge: Nudge | None = None
+    slip: Slip | None = None
 
 
 @dataclass(frozen=True)
 class Nudge:
     """Moves the cube by (dx, dy) the first time the open EEF descends below trigger_z."""
+
+    trigger_z: float
+    dx: float
+    dy: float
+
+
+@dataclass(frozen=True)
+class Slip:
+    """The held cube slips out once when it is first lifted to trigger_z and lands at (dx, dy) on the table."""
 
     trigger_z: float
     dx: float
@@ -114,6 +124,7 @@ class FakeEnv:
         self._object = (config.object_xy[0], config.object_xy[1], config.object_half_height)
         self._attached = False
         self._nudged = False
+        self._slipped = False
 
     def observe(self) -> Observation:
         return Observation(
@@ -135,6 +146,7 @@ class FakeEnv:
         self._gripper = self._next_gripper(target.gripper)
         if self._attached:
             self._object = (self._ee[0], self._ee[1], max(config.object_half_height, self._ee[2]))
+            self._maybe_slip()
         self._tick += 1
 
     def succeeded(self) -> bool:
@@ -168,6 +180,15 @@ class FakeEnv:
         self._nudged = True
         x, y, z = self._object
         self._object = (x + nudge.dx, y + nudge.dy, z)
+
+    def _maybe_slip(self) -> None:
+        slip = self.config.slip
+        if slip is None or self._slipped or self._object[2] < slip.trigger_z:
+            return
+        self._slipped = True
+        self._attached = False
+        x, y, _ = self._object
+        self._object = (x + slip.dx, y + slip.dy, self.config.object_half_height)
 
     def _render(self, camera: OrthoCamera) -> Image:
         size = camera.size
