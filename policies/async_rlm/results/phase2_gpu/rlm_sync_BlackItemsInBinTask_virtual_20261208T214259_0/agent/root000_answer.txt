@@ -1,0 +1,7 @@
+```repl
+v = host.view()
+print("obs", v["obs"])
+print("cameras", v["cameras"])
+r = llm_query("Inspect the camera frames and available scene geometry. Write and propose a complete autonomous controller to put all black items in the grey bin. Use safe bounded position/orientation interpolation, persistent state phases, enough close/lift/release dwell. Infer grasp positions and bin location from images. Initial ee_pos [0.36,0,0.472]. First inspect images carefully and implement sequence for all black items.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+print(r)
+```

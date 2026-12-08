@@ -1,0 +1,5 @@
+```repl
+host.wait_ticks(15)
+print(host.view()["obs"])
+print([(m["id"], m.get("reply"), m.get("proposal")) for m in inbox if m["id"] == "sub7"])
+```

@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"01a255d5-6b6d-7d71-85ec-04c4499767fc"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"```repl\nhost.wait_ticks(35)\nprint(\"obs\", host.view()[\"obs\"])\nprint(\"replies\", [(m[\"id\"], m.get(\"reply\"), m.get(\"proposal\")) for m in inbox if m[\"id\"] == \"sub2\"])\n```"}}
+{"type":"turn.completed","usage":{"input_tokens":21662,"cached_input_tokens":20608,"cache_write_input_tokens":0,"output_tokens":58,"reasoning_output_tokens":0}}

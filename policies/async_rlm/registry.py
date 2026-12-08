@@ -12,6 +12,7 @@ rollback or fallback changes what runs.
 
 from __future__ import annotations
 
+import ast
 import builtins
 import math
 import time
@@ -31,6 +32,52 @@ _BUILTINS = {
         "len", "list", "max", "min", "range", "round", "sum", "tuple", "ValueError", "zip",
     )
 }
+
+ENTRY = "control"
+ENTRY_ARGS = ("obs", "state")
+_UNAVAILABLE = frozenset(dir(builtins)) - set(_BUILTINS)
+
+
+def lint_controller(source: str) -> str | None:
+    """Every way ``source`` breaks the program contract, one message per line found, or None.
+
+    A static check before anything runs: no import statements, no dunder names or attributes,
+    no builtin outside ``_BUILTINS`` and a top-level ``control(obs, state)``.
+    """
+
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return f"line {exc.lineno}: syntax error: {exc.msg}"
+    nodes = list(ast.walk(tree))
+    bound = {n.id for n in nodes if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load)}
+    bound |= {n.arg for n in nodes if isinstance(n, ast.arg)}
+    bound |= {n.name for n in nodes if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    problems: list[tuple[int, str]] = []
+    for node in nodes:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            problems.append((node.lineno, "import statements are not allowed; math is preloaded, so delete the "
+                             "import and call math.sqrt(...) directly"))
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            problems.append((node.lineno, f"attribute {node.attr} is not allowed"))
+        elif isinstance(node, ast.Name) and node.id.startswith("__"):
+            problems.append((node.lineno, f"name {node.id} is not allowed"))
+        elif isinstance(node, ast.Name) and node.id in _UNAVAILABLE and node.id not in bound:
+            problems.append((node.lineno, f"{node.id} does not exist here; the only builtins are "
+                             f"{', '.join(sorted(_BUILTINS))} and the module math"))
+    entries = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == ENTRY]
+    if not entries:
+        problems.append((0, "the program must define control(obs, state) at top level"))
+    else:
+        args = entries[-1].args
+        positional = [a.arg for a in args.posonlyargs + args.args]
+        if len(positional) != len(ENTRY_ARGS) or args.vararg or args.kwonlyargs or args.kwarg:
+            problems.append((entries[-1].lineno, f"control must take exactly two arguments (obs, state), "
+                             f"not ({', '.join(positional)})"))
+    if not problems:
+        return None
+    return "; ".join(f"line {line}: {text}" if line else text for line, text in sorted(problems))
+
 
 HOLD_SOURCE = f'''
 def control(obs, state):
@@ -69,6 +116,9 @@ class SwapRecord:
 
 
 def compile_controller(source: str) -> Controller | Rejected:
+    problem = lint_controller(source)
+    if problem is not None:
+        return Rejected(f"lint: {problem}")
     namespace: dict = {"__builtins__": _BUILTINS, "math": math}
     try:
         exec(compile(source, "<controller>", "exec"), namespace)

@@ -1,0 +1,9 @@
+```repl
+v = host.view()
+print("obs", v["obs"], "swaps", v["swap_log"])
+print("recent history", str(v["history"])[-5000:])
+print("controller", inbox[-1]["reply"])
+host.wait_ticks(30)
+v = host.view()
+print("after", v["obs"], "swaps", v["swap_log"])
+```

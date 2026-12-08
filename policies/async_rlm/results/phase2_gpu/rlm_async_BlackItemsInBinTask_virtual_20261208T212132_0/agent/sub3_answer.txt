@@ -1,0 +1,84 @@
+```python
+import math
+
+DOWN = [0.70710678, 0.0, 0.70710678, 0.0]
+# Tabletop item and bin coordinates from the available scene estimate.
+ITEMS = [(0.57, -0.18), (0.62, 0.18), (0.54, 0.30)]
+BIN = (0.49, 0.12)
+
+def normq(q):
+    n = math.sqrt(sum(v*v for v in q))
+    return [v/n for v in q] if n > 1e-9 else DOWN[:]
+
+def control(obs, state):
+    q = normq(list(obs.ee_quat))
+    goal = DOWN[:]
+    dot = sum(a*b for a, b in zip(q, goal))
+    if dot < 0:
+        goal = [-v for v in goal]
+        dot = -dot
+    dot = max(-1.0, min(1.0, dot))
+    angle = 2.0 * math.acos(dot)
+    if angle > 1e-6:
+        t = min(1.0, 0.25 / angle)
+        if dot > 0.9995:
+            qout = normq([a + t*(b-a) for a, b in zip(q, goal)])
+        else:
+            s = math.sin(math.acos(dot))
+            qout = normq([
+                math.sin((1-t)*math.acos(dot))/s*a +
+                math.sin(t*math.acos(dot))/s*b
+                for a, b in zip(q, goal)
+            ])
+    else:
+        qout = goal
+
+    i = int(state.get("item", 0))
+    phase = int(state.get("phase", 0))
+    if i >= len(ITEMS):
+        tx, ty, tz, grip = BIN[0], BIN[1], 0.36, 1.0
+    else:
+        x, y = ITEMS[i]
+        if phase == 0:      # approach above item
+            tx, ty, tz, grip = x, y, 0.30, 0.0
+        elif phase == 1:    # lower to grasp height
+            tx, ty, tz, grip = x, y, 0.20, 0.0
+        elif phase == 2:    # close
+            tx, ty, tz, grip = x, y, 0.20, 1.0
+        elif phase == 3:    # lift before moving over bin
+            tx, ty, tz, grip = x, y, 0.38, 1.0
+        elif phase == 4:    # transport while lifted
+            tx, ty, tz, grip = BIN[0], BIN[1], 0.38, 1.0
+        elif phase == 5:    # lower into bin
+            tx, ty, tz, grip = BIN[0], BIN[1], 0.22, 1.0
+        else:               # release and advance
+            tx, ty, tz, grip = BIN[0], BIN[1], 0.22, 0.0
+
+    p = list(obs.ee_pos)
+    d = [tx-p[0], ty-p[1], tz-p[2]]
+    length = math.sqrt(sum(v*v for v in d))
+    if length > 0.04:
+        scale = 0.04 / length
+        target = [p[j] + d[j]*scale for j in range(3)]
+    else:
+        target = [tx, ty, tz]
+
+    if length < 0.025:
+        state["settle"] = int(state.get("settle", 0)) + 1
+    else:
+        state["settle"] = 0
+    if state["settle"] >= 3:
+        state["settle"] = 0
+        if i < len(ITEMS):
+            if phase >= 6:
+                state["item"] = i + 1
+                state["phase"] = 0
+            else:
+                state["phase"] = phase + 1
+
+    return {
+        "position": target,
+        "quaternion_wxyz": qout,
+        "gripper": grip
+    }
+```

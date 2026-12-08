@@ -14,7 +14,6 @@ from policies.async_rlm.env import (
     FakeEnv,
     FakeEnvConfig,
     Nudge,
-    RoboLabAdapter,
     Slip,
 )
 from policies.async_rlm.png import encode_png
@@ -52,11 +51,6 @@ def test_closing_beside_cube_closes_empty():
     drive(env, (x + 0.03, y, 0.2), 1.0, 25)
     assert env.observe().gripper_pos == 1.0
     assert not env.succeeded()
-
-
-def test_robolab_adapter_is_a_stub():
-    with pytest.raises(NotImplementedError):
-        RoboLabAdapter().observe()
 
 
 def _rgb_at(image, row, col):

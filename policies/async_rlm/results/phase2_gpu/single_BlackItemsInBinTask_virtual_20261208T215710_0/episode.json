@@ -1,0 +1,87 @@
+{
+ "condition": "single",
+ "scenario": "BlackItemsInBinTask",
+ "clock_mode": "virtual",
+ "goal": "Put the black items in the grey bin",
+ "success": false,
+ "end_reason": "env_terminated",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "horizon_s": 120.0,
+ "wall_time_s": 785.327,
+ "paused_wall_s": 1.157,
+ "prestart_wall_s": 6.615,
+ "agent_checkin_s": {
+  "writer": 6.615
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 0,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 0,
+   "reason": "",
+   "author": "writer"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 0,
+   "wall_s": 140.707,
+   "author": "writer",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "latency_scale": 1.0,
+ "calls": [
+  {
+   "agent": "writer",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 134.747,
+   "land_tick": 0,
+   "authoring": true
+  }
+ ],
+ "authoring": {
+  "budget_s": 240.0,
+  "max_calls": 8,
+  "wall_s": 140.707,
+  "calls": 1,
+  "end": "program"
+ },
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 0,
+ "task": "BlackItemsInBinTask",
+ "task_horizon_s": 120.0,
+ "seed": 0,
+ "achieved_hz": 2.3,
+ "env_results": [
+  {
+   "env_id": 0,
+   "success": false,
+   "step": 1800
+  }
+ ],
+ "agents_not_left": [],
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Authoring phase: when the episode starts the robot is frozen in its initial state and simulated\ntime does not advance. You have up to 240 s of wall time and 8 model calls (all agents together) to write the first\nprogram; model calls in this phase cost no simulated time. The robot starts moving the moment the\nfirst program is accepted, or when the budget runs out (it then holds still until a program\narrives). From then on the clock below applies.\nClock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\nof simulated time, and the last program or target keeps running until it is replaced. Every\nsecond a model call takes lets 15 control ticks run before its result lands (latency\nscale 1x); code you run between model calls costs no simulated time. The episode\nhorizon is 120 s of simulated time, counted from when the robot starts moving.\n",
+ "model_calls": 1,
+ "tokens": 24025,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": [],
+ "host_startup_s": 46.1,
+ "tunnel_rtt_ms": 854.9,
+ "episode_total_wall_s": 858.6
+}

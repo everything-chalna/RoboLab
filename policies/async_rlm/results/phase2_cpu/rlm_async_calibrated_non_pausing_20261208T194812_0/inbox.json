@@ -1,0 +1,13 @@
+[
+ {
+  "id": "sub2",
+  "request": "Write and propose controller immediately, no supplied images. Detect cube from obs.images[0] by scanning every second pixel: red r>120 and r>1.5*g and r>1.5*b. Average pixel centers map x=0.2+(col+0.5)*0.6/width,y=-0.3+(row+0.5)*0.6/height. Cache XY in state. Approach XY at z=0.18 open, then descend",
+  "reply": "```python\ndef control(obs, state):\n    phase = state.get(\"phase\", \"approach\")\n    pos = list(obs.ee_pos)\n\n    if phase == \"approach\":\n        frame = obs.images[0]\n        count = 0\n        cols = 0.0\n        rows = 0.0\n        for row in range(0, frame.height, 2):\n            for col in range(0, frame.width, 2):\n                i = 3 * (row * frame.width + col)\n                r = frame.pixels[i]\n                g = frame.pixels[i + 1]\n                b = frame.pixels[i + 2]\n                if r > 120 and r > 1.5 * g and r > 1.5 * b:\n                    count += 1\n                    cols += col + 0.5\n                    rows += row + 0.5\n        if count == 0:\n            state[\"phase\"] = phase\n            return {\n                \"position\": pos,\n                \"quaternion_wxyz\": list(obs.ee_quat),\n                \"gripper\": 0.0,\n            }\n        state[\"xy\"] = [\n            0.2 + (cols / count) * 0.6 / frame.width,\n            -0.3 + (rows / count) * 0.6 / frame.height,\n        ]\n\n    x, y = state[\"xy\"]\n    if phase == \"approach\":\n        distance = math.sqrt(\n            (x - pos[0]) ** 2 + (y - pos[1]) ** 2\n            + (0.18 - pos[2]) ** 2\n        )\n        if distance <= 0.008:\n            phase = \"descend\"\n\n    if phase == \"descend\":\n        distance = math.sqrt(\n            (x - pos[0]) ** 2 + (y - pos[1]) ** 2\n            + (0.02 - pos[2]) ** 2\n        )\n        if distance <= 0.005:\n            phase = \"close\"\n            state[\"close_start\"] = obs.tick\n\n    if phase == \"close\" and obs.tick - state[\"close_start\"] >= 20:\n        phase = \"lift\"\n\n    state[\"phase\"] = phase\n    z = 0.18 if phase == \"approach\" else (\n        0.24 if phase == \"lift\" else 0.02\n    )\n    target = [x, y, z]\n    delta = [target[i] - pos[i] for i in range(3)]\n    distance = math.sqrt(sum(d * d for d in delta))\n    if distance > 0.04:\n        target = [pos[i] + delta[i] * 0.04 / distance for i in range(3)]\n\n    return {\n        \"position\": target,\n        \"quaternion_wxyz\": list(obs.ee_quat),\n        \"gripper\": 1.0 if phase in (\"close\", \"lift\") else 0.0,\n    }\n```",
+  "proposal": {
+   "accepted": true,
+   "version": 1,
+   "reason": "",
+   "tick": 692
+  }
+ }
+]

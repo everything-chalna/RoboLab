@@ -1,0 +1,249 @@
+{
+ "condition": "per_step",
+ "scenario": "slip",
+ "clock_mode": "non_pausing",
+ "goal": "Pick up the red cube and lift it so its centre is at least 0.15 m above the table.",
+ "success": false,
+ "end_reason": "horizon",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "horizon_s": 120.0,
+ "wall_time_s": 120.004,
+ "paused_wall_s": 0.006,
+ "prestart_wall_s": 0.012,
+ "agent_checkin_s": {
+  "per_step": 0.012
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 119,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 119,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 255,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 132,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 404,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 145,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 530,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 122,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 694,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 160,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 825,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 127,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 963,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 134,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1097,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 130,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1213,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 112,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1311,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 94,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1466,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 151,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1688,
+   "kind": "swap",
+   "from_version": 11,
+   "to_version": 12,
+   "plan_age_ticks": 218,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 119,
+   "wall_s": 7.905,
+   "author": "per_step",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 255,
+   "wall_s": 16.962,
+   "author": "per_step",
+   "based_on_tick": 123,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 404,
+   "wall_s": 26.904,
+   "author": "per_step",
+   "based_on_tick": 259,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 530,
+   "wall_s": 35.307,
+   "author": "per_step",
+   "based_on_tick": 408,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 694,
+   "wall_s": 46.221,
+   "author": "per_step",
+   "based_on_tick": 534,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 825,
+   "wall_s": 54.942,
+   "author": "per_step",
+   "based_on_tick": 698,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 963,
+   "wall_s": 64.159,
+   "author": "per_step",
+   "based_on_tick": 829,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1097,
+   "wall_s": 73.103,
+   "author": "per_step",
+   "based_on_tick": 967,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1213,
+   "wall_s": 80.857,
+   "author": "per_step",
+   "based_on_tick": 1101,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1311,
+   "wall_s": 87.364,
+   "author": "per_step",
+   "based_on_tick": 1217,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1466,
+   "wall_s": 97.703,
+   "author": "per_step",
+   "based_on_tick": 1315,
+   "version": 11,
+   "reason": ""
+  },
+  {
+   "tick": 1688,
+   "wall_s": 112.496,
+   "author": "per_step",
+   "based_on_tick": 1470,
+   "version": 12,
+   "reason": ""
+  },
+  {
+   "tick": 1800,
+   "wall_s": 124.598,
+   "author": "per_step",
+   "based_on_tick": 1692,
+   "version": null,
+   "reason": "episode is over"
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 119,
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\non the wall clock, and the last program or target keeps running until it is replaced. The\nepisode horizon is 120 s, counted from the start of the episode. Injected extra\nlatency on your model calls: 0 s.\n",
+ "model_calls": 13,
+ "tokens": 245800,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": []
+}

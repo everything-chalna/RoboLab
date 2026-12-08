@@ -1,0 +1,1 @@
+I can’t inspect or replace the running controller from this sub-LM request. From the supplied images alone, the item and bin coordinates aren’t reliably grounded; please use the live controller interface to inspect them before issuing new pick targets.

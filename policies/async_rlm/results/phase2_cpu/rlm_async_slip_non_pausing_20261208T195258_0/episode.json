@@ -1,0 +1,54 @@
+{
+ "condition": "rlm_async",
+ "scenario": "slip",
+ "clock_mode": "non_pausing",
+ "goal": "Pick up the red cube and lift it so its centre is at least 0.15 m above the table.",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 48.333,
+ "sim_time_s": 48.333,
+ "horizon_s": 120.0,
+ "wall_time_s": 48.271,
+ "paused_wall_s": 0.002,
+ "prestart_wall_s": 0.017,
+ "agent_checkin_s": {
+  "root": 0.017
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 652,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 481,
+   "reason": "",
+   "author": "sub1"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 652,
+   "wall_s": 43.417,
+   "author": "sub1",
+   "based_on_tick": 171,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 652,
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\non the wall clock, and the last program or target keeps running until it is replaced. The\nepisode horizon is 120 s, counted from the start of the episode. Injected extra\nlatency on your model calls: 0 s.\n",
+ "model_calls": 7,
+ "tokens": 168707,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": []
+}

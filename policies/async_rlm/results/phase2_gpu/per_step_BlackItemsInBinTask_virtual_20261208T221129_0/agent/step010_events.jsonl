@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"01a255d2-6253-7a73-937d-3868813870e0"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (~/.codex/config.toml): `features.experimental_use_rmcp_client` is ignored."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"{\"position\":[0.4007,-0.1361,0.2733],\"gripper\":1,\"reason\":\"Lift the grasped black item clear of the table\"}"}}
+{"type":"turn.completed","usage":{"input_tokens":19008,"cached_input_tokens":16768,"cache_write_input_tokens":0,"output_tokens":40,"reasoning_output_tokens":0}}

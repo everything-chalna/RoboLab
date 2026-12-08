@@ -1,0 +1,6 @@
+```repl
+host.wait_ticks(30)
+print(host.view()["obs"])
+call = llm_query("Inspect fresh images after recovery grasp. Is bowl now held or are fingers closing empty? Current controller approaches flange [.38,.13,.29], descends [.38,.13,.215], closes 12 ticks, lifts .31, transfers to [.38,-.05,.31], lowers .205 and releases. Check actual bowl displacement and rim engagement from images. If grasp failed, MUST propose corrected complete recovery program, adjusting actual observed spatial mismatch rather than repeating guesses. If held, check destination and correct only if necessary. Remaining time roughly 140 ticks. Euclidean target clamp .045, arrival-based phases, close/release dwell.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+print(call)
+```

@@ -1,0 +1,1 @@
+{"position":[0.385,0.0,0.430],"gripper":0,"reason":"Approach black items on tabletop"}

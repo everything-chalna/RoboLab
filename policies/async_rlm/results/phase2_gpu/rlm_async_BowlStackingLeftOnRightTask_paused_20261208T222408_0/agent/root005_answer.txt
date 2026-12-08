@@ -1,0 +1,7 @@
+```repl
+call = llm_query("Diagnose current images at tick 84: is the left bowl actually held? Current flange [.362,.171,.293], gripper reads 1.0. Active v3 grasped at [.36,.17,.235] then lifted toward .32; next transfers to [.52,.17,.32], lowers .235 and releases. Previous replies inconsistently guessed bowl coordinates. Carefully locate both bowls and fingertips from all views, do not assume previous guessed positions are correct. If grasp missed or destination wrong, propose a recovery controller with explicit close/release dwell and Euclidean position clamp <=.045 (not max-component clamp). Have 216 ticks remaining. If current controller seems correct, give diagnosis only, no code.", images=("over_shoulder_left_camera","over_shoulder_right_camera","wrist_cam"), propose=True)
+print(call)
+host.wait_ticks(20)
+print(host.view()["obs"])
+print([(m["id"], m.get("reply"), m.get("proposal")) for m in inbox if m["id"] == call])
+```

@@ -1,0 +1,1 @@
+The left bowl is **not held**. At the wrist camera, the gripper fingertips are beside the bowl’s rim while the bowl remains on the tabletop; the left shoulder view also shows it resting on the table under the gripper. The right bowl is farther across the table and appears empty. The current controller’s grasp missed, so its planned transfer will not stack the bowls.

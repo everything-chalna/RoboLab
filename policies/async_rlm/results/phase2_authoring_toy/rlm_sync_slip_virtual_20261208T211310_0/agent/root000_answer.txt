@@ -1,0 +1,9 @@
+```repl
+reply = llm_query(
+    "Write and propose a robust autonomous controller now. Use sparse red-pixel detection in the overhead left camera to locate cube x,y (pixel centers), and right camera if needed for z. Approach above cube with gripper open, descend to cube centre z=0.02, close and allow grip to settle, then lift to z=0.24 or more and hold. Cap each target displacement to 0.04 m from measured EEF, preserve quaternion. Track phases in state; while approaching keep updating cube position from vision; use wrist relative red detection for accurate final horizontal alignment if useful. Detect failed or slipped grasp and retry automatically using current cube vision, reopening before descending. Gripper near 0.6 indicates grasp. Avoid mistaking an initially closing gripper for a settled grasp; wait several ticks. Sample images on a sparse grid within runtime budget. Return complete Python program.",
+    images=("over_shoulder_left_camera", "over_shoulder_right_camera", "wrist_cam"),
+    propose=True
+)
+print(reply)
+print(host.status())
+```

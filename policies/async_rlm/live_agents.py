@@ -16,14 +16,12 @@ from pathlib import Path
 
 from policies.async_rlm import live_client
 from policies.async_rlm.contract import CAMERA_NAMES, Image
-from policies.async_rlm.live import CAMERA_GUIDE
 from policies.async_rlm.live_prompts import (
     MODEL_SELECTOR,
     PARENT_B,
     PARENT_C,
     PER_STEP,
     ROLES,
-    SETUP,
     THINKING,
 )
 from policies.async_rlm.png import encode_png
@@ -31,7 +29,9 @@ from policies.async_rlm.png import encode_png
 PRIME_AGENT = Path(os.environ.get("PRIME_AGENT_BIN", Path.home() / ".capy/work/asyncrlm/pa-prefix/bin/prime-agent"))
 CODEX = os.environ.get("CODEX_BIN", "codex")
 ASTRA = "gpt-6-astra"
+LUNA = "gpt-6-luna"
 TARGET_HOLD_TICKS = 5
+_RUN_LOCK = threading.Lock()
 
 
 @dataclass
@@ -42,6 +42,7 @@ class AgentRun:
     errors: list[str] = field(default_factory=list)
     models: set[str] = field(default_factory=set)
     log_dir: str = ""
+    program_attempts: list[dict] = field(default_factory=list)
 
 
 def _env(url: str, workdir: Path) -> dict:
@@ -80,16 +81,16 @@ def _count_prime_calls(roots: list[Path], run: AgentRun) -> None:
 
 
 def run_prime_agent(
-    condition: str, url: str, workdir: Path, done: threading.Event, clock: str, grace_s: float = 90.0
+    condition: str, url: str, workdir: Path, done: threading.Event, clock: str, setup: str, grace_s: float = 90.0
 ) -> AgentRun:
     """Run one Prime Agent parent (B: single writer, C: parent plus three sub-agents) until the episode ends."""
 
     workdir.mkdir(parents=True, exist_ok=True)
     shutil.copy(live_client.__file__, workdir / "live_client.py")
-    (workdir / "setup.md").write_text(clock + "\n" + SETUP)
+    (workdir / "setup.md").write_text(clock + "\n" + setup)
     for name, text in ROLES.items():
         (workdir / f"{name}.md").write_text(text)
-    prompt = clock + "\n" + SETUP + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
+    prompt = clock + "\n" + setup + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
     sessions = workdir / "sessions"
     command = [
         str(PRIME_AGENT), "-p", "--mode", "json", "--provider", "openai-codex", "--model", ASTRA,
@@ -118,16 +119,53 @@ def run_prime_agent(
     return run
 
 
-def _write_images(images: dict, folder: Path, step: int) -> list[Path]:
+def _write_images(images: dict, folder: Path, label: str) -> list[Path]:
+    """Write the given frames as PNGs in camera order; ``images`` may hold any subset of the cameras."""
+
     paths = []
-    for name in CAMERA_NAMES:
+    for name in (name for name in CAMERA_NAMES if name in images):
         image = images[name]
         raw = image.tobytes() if hasattr(image, "tobytes") else image["rgb"]
         height, width = (image.shape[0], image.shape[1]) if hasattr(image, "shape") else (image["height"], image["width"])
-        path = folder / f"step{step:03d}_{name}.png"
+        path = folder / f"{label}_{name}.png"
         path.write_bytes(encode_png(Image(width, height, raw)))
         paths.append(path)
     return paths
+
+
+def codex_call(
+    prompt: str, images: list[Path], workdir: Path, label: str, run: AgentRun, clock: tuple[str, str],
+    timeout_s: float = 180.0, model: str = ASTRA,
+) -> str:
+    """One stateless gpt-6-astra (medium) call through Codex CLI; returns the final message, logs events.
+
+    ``clock`` is (host url, agent name): the call is reported to the host, which records its latency and,
+    under the virtual clock, lets the result land only after the matching number of ticks. ``model`` is
+    gpt-6-astra unless the caller is an RLM sub-LM. Adds the call, its model and its tokens to ``run``.
+    Raises on a timeout or a missing answer.
+    """
+
+    answer = workdir / f"{label}_answer.txt"
+    (workdir / f"{label}_prompt.txt").write_text(prompt)
+    command = [
+        CODEX, "exec", "-m", model, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
+        "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
+    ]
+    for path in images:
+        command += ["-i", str(path)]
+    command += ["--", prompt]
+    with live_client.model_call(*clock, f"codex-cli/{model}"):
+        result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=timeout_s)
+    (workdir / f"{label}_events.jsonl").write_text(result.stdout)
+    turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+    completed = [t for t in turns if t.get("type") == "turn.completed"]
+    with _RUN_LOCK:
+        run.models.add(f"codex-cli/{model}")
+        run.model_calls += max(1, len(completed))
+        for t in completed:
+            usage = t.get("usage", {})
+            run.tokens += int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
+    return answer.read_text()
 
 
 def _constant_program(target: dict) -> str:
@@ -135,13 +173,13 @@ def _constant_program(target: dict) -> str:
 
 
 def run_codex_per_step(
-    url: str, workdir: Path, done: threading.Event, clock: str, call_timeout_s: float = 180.0
+    url: str, workdir: Path, done: threading.Event, clock: str, robot: str, call_timeout_s: float = 180.0
 ) -> AgentRun:
     """Condition A: one Codex call per held target, like RoboLab's agent_eef policy."""
 
     workdir.mkdir(parents=True, exist_ok=True)
     host = live_client.Host("per_step", url)
-    run = AgentRun(log_dir=str(workdir), models={f"codex-cli/{ASTRA}"})
+    run = AgentRun(log_dir=str(workdir))
     previous: list[str] = []
     step = 0
     while not done.is_set():
@@ -149,7 +187,7 @@ def run_codex_per_step(
         if view["done"]:
             break
         obs = view["obs"]
-        prompt = clock + "\n" + SETUP.split("A controller program")[0] + "\n" + PER_STEP.format(
+        prompt = clock + "\n" + robot + "\n" + PER_STEP.format(
             tick=obs["tick"],
             ee_pos=[round(v, 4) for v in obs["ee_pos"]],
             gripper=obs["gripper_pos"],
@@ -157,28 +195,13 @@ def run_codex_per_step(
             previous=previous[-5:] or "none",
             cameras=", ".join(CAMERA_NAMES),
         )
-        images = _write_images(view["images"], workdir, step)
-        answer = workdir / f"step{step:03d}_answer.txt"
-        command = [
-            CODEX, "exec", "-m", ASTRA, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
-            "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
-        ]
-        for path in images:
-            command += ["-i", str(path)]
-        command += ["--", prompt]
+        images = _write_images(view["images"], workdir, f"step{step:03d}")
         try:
-            result = subprocess.run(command, cwd=workdir, capture_output=True, text=True, timeout=call_timeout_s)
-            (workdir / f"step{step:03d}_events.jsonl").write_text(result.stdout)
-            turns = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
-            completed = [t for t in turns if t.get("type") == "turn.completed"]
-            run.model_calls += max(1, len(completed))
-            for t in completed:
-                usage = t.get("usage", {})
-                run.tokens += int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
-            reply = json.loads(answer.read_text().strip().strip("`").removeprefix("json").strip())
+            text = codex_call(prompt, images, workdir, f"step{step:03d}", run, (url, "per_step"), call_timeout_s)
+            reply = json.loads(text.strip().strip("`").removeprefix("json").strip())
             target = {
                 "position": [float(v) for v in reply["position"]],
-                "quaternion_wxyz": [1.0, 0.0, 0.0, 0.0],
+                "quaternion_wxyz": [float(v) for v in obs["ee_quat"]],
                 "gripper": float(reply["gripper"]),
             }
             outcome = host.propose(_constant_program(target))

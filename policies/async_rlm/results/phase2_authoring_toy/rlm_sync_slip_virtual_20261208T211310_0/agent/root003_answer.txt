@@ -1,0 +1,8 @@
+```repl
+host.wait_ticks(90)
+v = host.view()
+print("status", host.status())
+print("obs", v["obs"])
+print("history", v["history"][-5:])
+print("swaps", v["swap_log"][-3:])
+```

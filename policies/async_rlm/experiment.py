@@ -44,6 +44,9 @@ DETECTOR_PERIOD_TICKS = 8
 GOAL = "pick up the cube and lift it"
 
 
+# The scripted-latency simulation models these two clocks; the virtual clock exists only for live agents.
+SIMULATED_CLOCKS = (ClockMode.PAUSED, ClockMode.NON_PAUSING)
+
 @dataclass(frozen=True)
 class EpisodeSpec:
     condition: Condition
@@ -129,7 +132,7 @@ def sweep(base_latency_s: float = 1.0, max_ticks: int = 1800) -> list[EpisodeMet
     return [
         run_episode(EpisodeSpec(condition, scenario, mode, extra, base_latency_s, max_ticks))
         for scenario in SCENARIOS
-        for mode in ClockMode
+        for mode in SIMULATED_CLOCKS
         for condition in CONDITIONS
         for extra in EXTRA_LATENCIES_S
     ]
@@ -151,7 +154,7 @@ def markdown_table(results: list[EpisodeMetrics]) -> str:
     for scenario in SCENARIOS:
         lines += [f"### {scenario}", "", "Cell: sim time to success / wall time (s), or fail.", "", header, rule]
         for condition in CONDITIONS:
-            for mode in ClockMode:
+            for mode in SIMULATED_CLOCKS:
                 cells = [_cell(index[(scenario, condition, mode.value, d)]) for d in EXTRA_LATENCIES_S]
                 lines.append(f"| {condition} | {mode.value} | " + " | ".join(cells) + " |")
         lines.append("")

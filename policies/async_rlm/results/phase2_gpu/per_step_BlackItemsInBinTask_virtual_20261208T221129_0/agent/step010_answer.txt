@@ -1,0 +1,1 @@
+{"position":[0.4007,-0.1361,0.2733],"gripper":1,"reason":"Lift the grasped black item clear of the table"}

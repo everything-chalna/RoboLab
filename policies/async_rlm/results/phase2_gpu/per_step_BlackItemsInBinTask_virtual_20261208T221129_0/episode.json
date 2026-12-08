@@ -1,0 +1,346 @@
+{
+ "condition": "per_step",
+ "scenario": "BlackItemsInBinTask",
+ "clock_mode": "virtual",
+ "goal": "Put the black items in the grey bin",
+ "success": false,
+ "end_reason": "env_terminated",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "horizon_s": 120.0,
+ "wall_time_s": 674.806,
+ "paused_wall_s": 47.107,
+ "prestart_wall_s": 8.231,
+ "agent_checkin_s": {
+  "per_step": 8.231
+ },
+ "missing_at_clock_start": [],
+ "swaps": [
+  {
+   "tick": 184,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 184,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 363,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 175,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 576,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 209,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 727,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 147,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 914,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 183,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1068,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 150,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1246,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 174,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1403,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 153,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1571,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 164,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1586,
+   "kind": "fallback",
+   "from_version": 9,
+   "to_version": 0,
+   "plan_age_ticks": null,
+   "reason": "watchdog",
+   "author": "host"
+  },
+  {
+   "tick": 1703,
+   "kind": "swap",
+   "from_version": 0,
+   "to_version": 10,
+   "plan_age_ticks": 128,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1707,
+   "kind": "fallback",
+   "from_version": 10,
+   "to_version": 0,
+   "plan_age_ticks": null,
+   "reason": "watchdog",
+   "author": "host"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 184,
+   "wall_s": 68.609,
+   "author": "per_step",
+   "based_on_tick": 0,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 363,
+   "wall_s": 134.333,
+   "author": "per_step",
+   "based_on_tick": 188,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 576,
+   "wall_s": 212.079,
+   "author": "per_step",
+   "based_on_tick": 367,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 727,
+   "wall_s": 268.1,
+   "author": "per_step",
+   "based_on_tick": 580,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 914,
+   "wall_s": 335.501,
+   "author": "per_step",
+   "based_on_tick": 731,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 1068,
+   "wall_s": 392.072,
+   "author": "per_step",
+   "based_on_tick": 918,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 1246,
+   "wall_s": 456.495,
+   "author": "per_step",
+   "based_on_tick": 1072,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1403,
+   "wall_s": 515.284,
+   "author": "per_step",
+   "based_on_tick": 1250,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1571,
+   "wall_s": 586.524,
+   "author": "per_step",
+   "based_on_tick": 1407,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1703,
+   "wall_s": 637.206,
+   "author": "per_step",
+   "based_on_tick": 1575,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1800,
+   "wall_s": 675.877,
+   "author": "per_step",
+   "based_on_tick": 1707,
+   "version": null,
+   "reason": "episode is over"
+  }
+ ],
+ "latency_scale": 1.0,
+ "calls": [
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 0,
+   "latency_s": 12.271,
+   "land_tick": 184,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 189,
+   "latency_s": 11.63,
+   "land_tick": 363,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 368,
+   "latency_s": 13.896,
+   "land_tick": 576,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 581,
+   "latency_s": 9.715,
+   "land_tick": 727,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 732,
+   "latency_s": 12.16,
+   "land_tick": 914,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 919,
+   "latency_s": 9.909,
+   "land_tick": 1068,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1073,
+   "latency_s": 11.56,
+   "land_tick": 1246,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1251,
+   "latency_s": 10.147,
+   "land_tick": 1403,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1408,
+   "latency_s": 10.855,
+   "land_tick": 1571,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1576,
+   "latency_s": 8.435,
+   "land_tick": 1703,
+   "authoring": false
+  },
+  {
+   "agent": "per_step",
+   "model": "codex-cli/gpt-6-astra",
+   "start_tick": 1708,
+   "latency_s": 7.171,
+   "land_tick": 1800,
+   "authoring": false
+  }
+ ],
+ "authoring": {
+  "budget_s": null,
+  "max_calls": null,
+  "wall_s": null,
+  "calls": 0,
+  "end": ""
+ },
+ "rejected_targets": 10,
+ "faults": 0,
+ "watchdog_trips": 2,
+ "holding_ticks": 184,
+ "task": "BlackItemsInBinTask",
+ "task_horizon_s": 120.0,
+ "seed": 0,
+ "achieved_hz": 2.87,
+ "env_results": [
+  {
+   "env_id": 0,
+   "success": false,
+   "step": 1800
+  }
+ ],
+ "agents_not_left": [],
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\nof simulated time, and the last program or target keeps running until it is replaced. Every\nsecond a model call takes lets 15 control ticks run before its result lands (latency\nscale 1x); code you run between model calls costs no simulated time. The episode\nhorizon is 120 s of simulated time, counted from when the robot starts moving.\n",
+ "model_calls": 11,
+ "tokens": 209420,
+ "api_equivalent_usd": 0.0,
+ "models_seen": [
+  "codex-cli/gpt-6-astra"
+ ],
+ "agent_errors": [],
+ "host_startup_s": 41.5,
+ "tunnel_rtt_ms": 919.6,
+ "episode_total_wall_s": 759.0
+}

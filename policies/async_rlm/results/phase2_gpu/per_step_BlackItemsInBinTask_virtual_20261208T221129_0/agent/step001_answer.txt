@@ -1,0 +1,1 @@
+{"position":[0.3902,0.0,0.4137],"gripper":0,"reason":"Approach black item with open gripper"}
