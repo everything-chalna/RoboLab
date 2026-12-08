@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Run live episodes with real model agents and write one JSON record per episode.
+
+    python -m policies.async_rlm.run_live --condition C --scenario nudge --clock non_pausing \\
+        --episodes 3 --out <dir>
+
+Conditions: A per-step Codex agent, B one Prime Agent program, C Prime Agent parent with three
+sub-agents. Every condition uses gpt-6-astra with medium reasoning.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import threading
+import time
+from pathlib import Path
+
+from policies.async_rlm.agents import ClockMode
+from policies.async_rlm.contract import CONTROL_HZ
+from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
+from policies.async_rlm.live import LiveConfig, LiveHost
+from policies.async_rlm.live_agents import run_codex_per_step, run_prime_agent
+from policies.async_rlm.live_prompts import GOAL
+from policies.async_rlm.watchdog import TickOutcome
+
+SCENARIOS = {
+    "calibrated": FakeEnvConfig(),
+    "nudge": FakeEnvConfig(nudge=Nudge(trigger_z=0.09, dx=0.0, dy=-0.06)),
+    "slip": FakeEnvConfig(slip=Slip(trigger_z=0.08, dx=-0.06, dy=-0.04)),
+}
+
+
+def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int) -> dict:
+    config = LiveConfig(clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "B" else None)
+    host = LiveHost(FakeEnv(SCENARIOS[scenario]), GOAL, config)
+    url = host.serve()
+    done = threading.Event()
+    agent_result = {}
+
+    def agent() -> None:
+        if condition == "A":
+            agent_result["run"] = run_codex_per_step(url, folder / "agent", done)
+        else:
+            agent_result["run"] = run_prime_agent(condition, url, folder / "agent", done)
+
+    worker = threading.Thread(target=agent, daemon=True)
+    worker.start()
+    stats = host.run()
+    done.set()
+    worker.join(timeout=300)
+    host.close()
+    run = agent_result.get("run")
+    loop = host.loop
+    authors = {p.version: p.author for p in stats.proposals if p.version is not None}
+    success_tick = loop.stats.success_tick
+    record = {
+        "condition": condition,
+        "scenario": scenario,
+        "clock_mode": clock.value,
+        "model": "gpt-6-astra",
+        "reasoning_effort": "medium",
+        "success": success_tick is not None,
+        "end_reason": stats.end_reason,
+        "sim_time_to_success_s": None if success_tick is None else round(success_tick / CONTROL_HZ, 3),
+        "sim_time_s": round(host.tick / CONTROL_HZ, 3),
+        "wall_time_s": stats.wall_s,
+        "paused_wall_s": round(stats.paused_wall_s, 3),
+        "swaps": [
+            {**dataclasses.asdict(r), "author": authors.get(r.to_version, "host")} for r in loop.swap_log
+        ],
+        "proposals": [dataclasses.asdict(p) for p in stats.proposals],
+        "rejected_targets": loop.stats.outcomes[TickOutcome.REJECTED],
+        "faults": loop.stats.outcomes[TickOutcome.FAULT],
+        "watchdog_trips": loop.stats.watchdog_trips,
+        "holding_ticks": loop.stats.outcomes[TickOutcome.HOLDING],
+        "model_calls": run.model_calls if run else None,
+        "tokens": run.tokens if run else None,
+        "api_equivalent_usd": round(run.api_equivalent_usd, 4) if run else None,
+        "agent_errors": run.errors if run else ["agent thread did not finish"],
+    }
+    (folder / "episode.json").write_text(json.dumps(record, indent=1) + "\n")
+    programs = folder / "programs"
+    programs.mkdir(exist_ok=True)
+    for version, source in host.sources.items():
+        (programs / f"v{version}_{authors.get(version, 'unknown')}.py").write_text(source)
+    return record
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--condition", choices=("A", "B", "C"), required=True)
+    parser.add_argument("--scenario", choices=tuple(SCENARIOS), required=True)
+    parser.add_argument("--clock", choices=[m.value for m in ClockMode], default=ClockMode.NON_PAUSING.value)
+    parser.add_argument("--episodes", type=int, default=1)
+    parser.add_argument("--max-ticks", type=int, default=1800)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    for index in range(args.episodes):
+        stamp = time.strftime("%Y%m%dT%H%M%S")
+        folder = args.out / f"{args.condition}_{args.scenario}_{args.clock}_{stamp}_{index}"
+        folder.mkdir(parents=True)
+        record = run_episode(args.condition, args.scenario, ClockMode(args.clock), folder, args.max_ticks)
+        summary = {k: record[k] for k in ("condition", "scenario", "clock_mode", "success", "end_reason",
+                                          "sim_time_s", "wall_time_s", "model_calls")}
+        print(json.dumps({**summary, "swaps": len(record["swaps"]), "folder": str(folder)}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -99,6 +99,7 @@ class LiveHost:
         self._registered: set[str] = set()
         self._waiting: dict[str, int] = {}
         self._accepted = 0
+        self.sources: dict[int, str] = {}
         self._start = time.monotonic()
         self._server: ThreadingHTTPServer | None = None
 
@@ -165,6 +166,8 @@ class LiveHost:
                 result = self.loop.host.propose(source, agent, min(based_on_tick, self.tick))
             accepted = not isinstance(result, Rejected)
             self._accepted += accepted
+            if accepted:
+                self.sources[result.version] = source
             record = ProposalRecord(
                 self.tick, round(self._wall(), 3), agent, based_on_tick,
                 result.version if accepted else None, "" if accepted else result.reason,
