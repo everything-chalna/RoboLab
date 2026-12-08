@@ -8,7 +8,7 @@ Runs on the GPU machine. The agents run elsewhere and reach the RPC on
 the accepted programs and first/last camera frames under --out.
 
     python -m policies.async_rlm.robolab_host --task BowlStackingLeftOnRightTask \\
-        --condition C --clock non_pausing --port 8765 --out /workspace/out/ep0 --headless
+        --condition rlm_async --clock non_pausing --port 8765 --out /workspace/out/ep0 --headless
 """
 
 from __future__ import annotations
@@ -27,9 +27,11 @@ if str(REPO_ROOT) not in sys.path:
 import cv2  # noqa: E402,F401 -- must import before isaaclab, as in RoboLab's own runners
 from isaaclab.app import AppLauncher  # noqa: E402
 
+from policies.async_rlm.live_prompts import EXPECTED_AGENTS  # noqa: E402
+
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--task", required=True)
-parser.add_argument("--condition", choices=("A", "B", "C"), required=True)
+parser.add_argument("--condition", choices=tuple(EXPECTED_AGENTS), required=True)
 parser.add_argument("--clock", choices=("paused", "non_pausing"), required=True)
 parser.add_argument("--port", type=int, default=8765)
 parser.add_argument("--out", type=Path, required=True)

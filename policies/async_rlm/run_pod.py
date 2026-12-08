@@ -10,7 +10,7 @@ serves, runs the condition's agents through the tunnel, copies the host's
 files back and writes one episode.json that joins both halves.
 
     python -m policies.async_rlm.run_pod --ssh root@1.2.3.4 --ssh-port 22022 --key ~/.ssh/pod \\
-        --task BowlStackingLeftOnRightTask --condition C --clock non_pausing --episodes 1 --out <dir>
+        --task BowlStackingLeftOnRightTask --condition rlm_async --clock non_pausing --episodes 1 --out <dir>
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 
 from policies.async_rlm import live_client
-from policies.async_rlm.run_live import run_remote_agents
+from policies.async_rlm.run_live import CONDITIONS, run_remote_agents
 
 REMOTE_REPO = "/workspace/robolab"
 REMOTE_PYTHON = "OMNI_KIT_ACCEPT_EULA=YES /workspace/robolab/.venv/bin/python"
@@ -109,7 +109,7 @@ def main() -> None:
     parser.add_argument("--ssh-port", type=int, required=True)
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--task", required=True)
-    parser.add_argument("--condition", choices=("A", "B", "C"), required=True)
+    parser.add_argument("--condition", choices=CONDITIONS, required=True)
     parser.add_argument("--clock", choices=("paused", "non_pausing"), required=True)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)

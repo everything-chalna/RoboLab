@@ -41,26 +41,36 @@ python -m policies.async_rlm.experiment --out policies/async_rlm/results
 given its cube estimates, so these numbers measure the plumbing, not agent
 intelligence.
 
-## Live runs (Phase 1.5)
+## Live runs
 
-`live.py` runs the same loop on the wall clock and serves a localhost RPC (`live_client.py`) that live agents use to read the view, propose programs and wait for ticks. `run_live.py` runs one episode per condition. A is a per-step Codex CLI agent; B and C are Prime Agent sessions on openai-codex/gpt-6-astra with medium thinking, and in C the parent spawns the analyst, detector and rewriter with `rlm.spawn`. Every prompt states the clock mode. Results and findings are in `results/live/README.md`.
+`live.py` runs the same loop on the wall clock and serves a localhost RPC (`live_client.py`) that live agents use to read the view, propose programs and wait for ticks. `run_live.py` runs one episode per condition. Every model call goes to gpt-6-astra with medium reasoning, and every prompt states the clock mode.
+
+| Condition | Agent |
+|---|---|
+| `per_step` | One Codex CLI call per held target, like RoboLab's `agent_eef` |
+| `single` | One program written from the first view; the host accepts no second one |
+| `rlm_sync` | `rlm.py`: the root of a Recursive Language Model (Zhang, Kraska, Khattab) writes REPL code; `llm_query` calls a depth-one sub-LM and blocks, as in the paper |
+| `rlm_async` | The same root and REPL, but `llm_query` returns at once and sub-LMs run while the root and the robot keep going |
+| `prime_agent` | Prime Agent parent with three `rlm.spawn` sub-agents, kept as a reference harness |
+
+In both RLM modes the root cannot propose a program itself: only a sub-LM reply requested with `propose=True` reaches the robot, and it is proposed the moment it lands. Phase 1.5 results (conditions A, B, C = `per_step`, Prime Agent single program, `prime_agent`) are in `results/live/README.md`.
 
 ```bash
-python -m policies.async_rlm.run_live --condition C --scenario slip --clock non_pausing --episodes 1 --out OUT
+python -m policies.async_rlm.run_live --condition rlm_async --scenario slip --clock non_pausing --episodes 1 --out OUT
 python -m policies.async_rlm.run_live --summarize --out OUT
 ```
 
-These commands make real model calls and need a ChatGPT login in Codex CLI (A) and in Prime Agent (B, C).
+These commands make real model calls and need a ChatGPT login in Codex CLI (Prime Agent too for `prime_agent`).
 
 ## RoboLab on a GPU pod (Phase 2)
 
 `robolab_host.py` runs one live episode on a RoboLab task with Isaac Sim and serves the same RPC on a fixed port. `run_pod.py` runs on the machine with the model logins: it starts the host over SSH, forwards the port with `ssh -L`, runs the agents through the tunnel and writes one `episode.json` per episode with both halves. `pod/runpod.py` creates, inspects and terminates the pod (reads `RUNPOD_API_KEY`), and `pod/setup_pod.sh` installs RoboLab with `uv sync --extra isaac50` on it.
 
-The episode clock starts only after every agent the condition expects has registered (A `per_step`, B `writer`, C parent plus three sub-agents), so session start-up costs no episode time; `prestart_wall_s` and `agent_checkin_s` record it. An agent that spawns or wakes another calls `host.reserve(name)` first, so the paused clock also waits while that agent starts up.
+The episode clock starts only after every agent the condition expects has registered (`root` for the RLM conditions), so session start-up costs no episode time; `prestart_wall_s` and `agent_checkin_s` record it. An agent that spawns or wakes another calls `host.reserve(name)` first, so the paused clock also waits while that agent starts up.
 
 ```bash
 python -m policies.async_rlm.run_pod --ssh root@IP --ssh-port PORT --key KEY \
-    --task BowlStackingLeftOnRightTask --condition C --clock non_pausing --episodes 1 --out OUT
+    --task BowlStackingLeftOnRightTask --condition rlm_async --clock non_pausing --episodes 1 --out OUT
 ```
 
 ## Limits

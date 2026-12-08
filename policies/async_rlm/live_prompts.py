@@ -14,7 +14,13 @@ from policies.async_rlm.safety import SafetyLimits
 
 MODEL_SELECTOR = "openai-codex/gpt-6-astra"
 THINKING = "medium"
-EXPECTED_AGENTS = {"A": ("per_step",), "B": ("writer",), "C": ("parent", "analyst", "detector", "rewriter")}
+EXPECTED_AGENTS = {
+    "per_step": ("per_step",),
+    "single": ("writer",),
+    "rlm_sync": ("root",),
+    "rlm_async": ("root",),
+    "prime_agent": ("parent", "analyst", "detector", "rewriter"),
+}
 
 
 def limits_text(limits: SafetyLimits) -> str:
@@ -168,4 +174,54 @@ Current state (tick {tick}): EEF position {ee_pos}, gripper reading {gripper:.2f
 Recent states (oldest first): {history}
 Your previous targets (oldest first): {previous}
 The three attached images are, in order: {cameras}.
+"""
+
+SINGLE = """You write exactly one controller program; the host accepts only one per episode and it runs
+for the whole episode. The three attached images are, in order: {cameras}. Current state: EEF
+position {ee_pos}, gripper reading {gripper:.2f}. Write the program to handle the whole task on its
+own, including failures you cannot see yet (it may re-locate objects from obs.images every tick on a
+sparse pixel grid). Reply with one ```python block and nothing else.
+"""
+
+RLM_MODES = {
+    "rlm_sync": """llm_query is synchronous, as in the RLM paper: your code stops inside llm_query until the
+sub-LM replies (about 10 s or more), so you make no other decision or swap while it runs. The robot
+keeps running the installed program meanwhile unless the clock is paused.""",
+    "rlm_async": """llm_query is asynchronous: it returns a call id at once and the sub-LM runs concurrently while
+your code and the robot keep going. Finished replies land in `inbox` and are listed at the start of
+your next turn. A reply requested with propose=True is sent to the host as a program the moment it
+lands, without waiting for you.""",
+}
+
+RLM_ROOT = """You are the root of a Recursive Language Model (RLM) that controls a robot. You do not see the
+camera images or the robot state directly: they live in a Python REPL that you program. Each turn,
+reply with exactly one ```repl code block. The host runs it in a persistent namespace and shows you
+its printed output (truncated) together with a fresh status line next turn.
+
+The REPL holds:
+    host                 live host client: host.view(), host.wait_ticks(n), host.status(); view()
+                         returns obs, history, images (numpy uint8 HxWx3 by camera name), swap_log,
+                         current_version, done. You cannot propose programs yourself.
+    llm_query(prompt, images=(), propose=False)
+                         call a sub-LM (the same model) on a prompt. images is a tuple of camera
+                         names; the sub-LM gets those frames from a fresh view. The sub-LM already
+                         knows the task, the robot, the safety limits and the program contract. With
+                         propose=True, a ```python program in its reply is proposed to the host as
+                         soon as the reply arrives; this is the only way a program reaches the robot.
+    inbox                list of finished sub-LM calls: id, request, reply, proposal
+    math, json           modules
+
+{mode}
+
+Advice: get a first program running quickly (ask a sub-LM to look at the images and write it, with
+propose=True; give it what you know). Then watch progress from code (host.view(), host.wait_ticks)
+and use sub-LMs to diagnose failures and write corrected programs. Keep each turn's code under about 30 s of waiting
+(15 ticks = 1 s) so you can react. Print only what you need. Stop when status shows done.
+"""
+
+RLM_SUB = """You are a sub-LM called by the root of a robot controller. Answer the request below. When it
+asks for a controller program, reply with one ```python block defining control(obs, state) and at
+most two sentences. Attached images, if any, are in this camera order: {cameras}.
+
+Request:
 """

@@ -3,11 +3,13 @@
 
 """Run live episodes with real model agents and write one JSON record per episode.
 
-    python -m policies.async_rlm.run_live --condition C --scenario nudge --clock non_pausing \\
+    python -m policies.async_rlm.run_live --condition rlm_async --scenario slip --clock non_pausing \\
         --episodes 3 --out <dir>
 
-Conditions: A per-step Codex agent, B one Prime Agent program, C Prime Agent parent with three
-sub-agents. Every condition uses gpt-6-astra with medium reasoning.
+Conditions: per_step (one Codex call per held target, like RoboLab's agent_eef), single (one
+program written at the start), rlm_sync and rlm_async (the RLM root with blocking or concurrent
+sub-LM calls, rlm.py), and prime_agent (Prime Agent parent with three sub-agents, a reference
+harness). Every model call goes to gpt-6-astra with medium reasoning.
 """
 
 from __future__ import annotations
@@ -25,9 +27,11 @@ from policies.async_rlm.contract import CONTROL_HZ
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
 from policies.async_rlm.live import Brief, LiveConfig, LiveHost
 from policies.async_rlm.live_agents import AgentRun, run_codex_per_step, run_prime_agent
-from policies.async_rlm.live_prompts import EXPECTED_AGENTS, FAKE_BRIEF, clock_text, robot_text, setup_text
+from policies.async_rlm.live_prompts import EXPECTED_AGENTS, FAKE_BRIEF, RLM_MODES, clock_text, robot_text, setup_text
+from policies.async_rlm.rlm import run_rlm, run_single
 from policies.async_rlm.watchdog import TickOutcome
 
+CONDITIONS = tuple(EXPECTED_AGENTS)
 SCENARIOS = {
     "calibrated": FakeEnvConfig(),
     "nudge": FakeEnvConfig(nudge=Nudge(trigger_z=0.09, dx=0.0, dy=-0.06)),
@@ -37,7 +41,7 @@ SCENARIOS = {
 
 def live_config(condition: str, clock: ClockMode, max_ticks: int) -> LiveConfig:
     return LiveConfig(
-        clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "B" else None,
+        clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "single" else None,
         expected_agents=EXPECTED_AGENTS[condition],
     )
 
@@ -50,10 +54,15 @@ def start_agents(
     result: dict = {}
 
     def agent() -> None:
-        if condition == "A":
-            result["run"] = run_codex_per_step(url, folder / "agent", done, clock_prompt, robot_text(brief))
+        workdir = folder / "agent"
+        if condition == "per_step":
+            result["run"] = run_codex_per_step(url, workdir, done, clock_prompt, robot_text(brief))
+        elif condition == "single":
+            result["run"] = run_single(url, workdir, done, clock_prompt, setup_text(brief))
+        elif condition in RLM_MODES:
+            result["run"] = run_rlm(condition, url, workdir, done, clock_prompt, setup_text(brief))
         else:
-            result["run"] = run_prime_agent(condition, url, folder / "agent", done, clock_prompt, setup_text(brief))
+            result["run"] = run_prime_agent("C", url, workdir, done, clock_prompt, setup_text(brief))
 
     worker = threading.Thread(target=agent, daemon=True)
     worker.start()
@@ -182,7 +191,7 @@ def summarize(folder: Path) -> str:
         first = [r["swaps"][0]["tick"] for r in rows if r["swaps"]]
         rewrites = [
             str(s["tick"]) for r in rows for s in r["swaps"][1:] if s["author"] not in ("host",)
-        ] if key[2] != "A" else []
+        ] if key[2] != "per_step" else []
         lines.append(
             f"| {key[0]} | {key[1]} | {key[2]} | {'yes' if key[3] else 'no'} | {len(wins)}/{len(rows)} | "
             f"{median([r['sim_time_to_success_s'] for r in wins])} | {median([r['wall_time_s'] for r in rows])} | "
@@ -194,7 +203,7 @@ def summarize(folder: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--condition", choices=("A", "B", "C"))
+    parser.add_argument("--condition", choices=CONDITIONS)
     parser.add_argument("--scenario", choices=tuple(SCENARIOS))
     parser.add_argument("--clock", choices=[m.value for m in ClockMode], default=ClockMode.NON_PAUSING.value)
     parser.add_argument("--episodes", type=int, default=1)
