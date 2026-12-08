@@ -25,7 +25,7 @@ QuatWXYZ = tuple[float, float, float, float]
 
 @dataclass(frozen=True)
 class Image:
-    """Grayscale camera frame, row-major, one byte per pixel."""
+    """RGB camera frame, row-major, three bytes per pixel."""
 
     width: int
     height: int

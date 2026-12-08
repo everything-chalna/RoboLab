@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import io
+
 import pytest
 
 from policies.async_rlm.contract import SafeTarget
-from policies.async_rlm.env import DOWN_QUAT, FakeEnv, RoboLabAdapter
+from policies.async_rlm.env import CAMERAS, CUBE_RGB, DOWN_QUAT, EEF_RGB, FakeEnv, FakeEnvConfig, Nudge, RoboLabAdapter
+from policies.async_rlm.png import encode_png
 
 
 def drive(env, position, gripper, ticks):
@@ -44,3 +47,42 @@ def test_closing_beside_cube_closes_empty():
 def test_robolab_adapter_is_a_stub():
     with pytest.raises(NotImplementedError):
         RoboLabAdapter().observe()
+
+
+def _rgb_at(image, row, col):
+    offset = (row * image.width + col) * 3
+    return tuple(image.pixels[offset:offset + 3])
+
+
+def test_cameras_render_cube_where_calibration_says():
+    env = FakeEnv()
+    observation = env.observe()
+    x, y = env.config.object_xy
+    cube = (x, y, env.config.object_half_height)
+    for camera, image in zip(CAMERAS, observation.images):
+        row, col = camera.pixel(cube, observation.ee_pos)
+        if 0 <= row < camera.size and 0 <= col < camera.size:
+            assert _rgb_at(image, row, col) == CUBE_RGB, camera.name
+    wrist = CAMERAS[2]
+    assert _rgb_at(observation.images[2], wrist.size // 2, wrist.size // 2) == EEF_RGB
+
+
+def test_nudge_moves_cube_once_during_descent():
+    config = FakeEnvConfig(nudge=Nudge(trigger_z=0.09, dx=0.05, dy=0.0))
+    env = FakeEnv(config)
+    x, y = config.object_xy
+    drive(env, (x, y, 0.12), 0.0, 40)
+    drive(env, (x, y, 0.02), 0.0, 15)
+    drive(env, (x, y, 0.02), 1.0, 25)
+    assert env.observe().gripper_pos == 1.0
+    overhead = env.observe().images[0]
+    row, col = CAMERAS[0].pixel((x + 0.05, y, 0.02), env.observe().ee_pos)
+    assert _rgb_at(overhead, row, col) == CUBE_RGB
+
+
+def test_png_round_trips_through_pillow():
+    pil = pytest.importorskip("PIL.Image")
+    image = FakeEnv().observe().images[0]
+    decoded = pil.open(io.BytesIO(encode_png(image)))
+    assert decoded.size == (image.width, image.height)
+    assert decoded.convert("RGB").tobytes() == image.pixels

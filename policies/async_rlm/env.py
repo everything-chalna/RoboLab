@@ -35,9 +35,65 @@ class FakeEnvConfig:
     grasp_tolerance_z_m: float = 0.02
     grasp_width: float = 0.6
     success_height_m: float = 0.15
-    image_size: int = 16
     workspace_min: Vec3 = (0.2, -0.4, 0.0)
     workspace_max: Vec3 = (0.8, 0.4, 0.6)
+    nudge: Nudge | None = None
+
+
+@dataclass(frozen=True)
+class Nudge:
+    """Moves the cube by (dx, dy) the first time the open EEF descends below trigger_z."""
+
+    trigger_z: float
+    dx: float
+    dy: float
+
+
+@dataclass(frozen=True)
+class OrthoCamera:
+    """Orthographic camera: pixel (row, col) maps linearly onto two world axes.
+
+    Column c covers world axis ``col_axis`` from ``col_min`` (c = 0) to
+    ``col_max`` (c = width); row r covers ``row_axis`` from ``row_start``
+    (r = 0) to ``row_end`` (r = height). ``centred_on_eef`` shifts both
+    ranges so the EEF sits at the image centre.
+    """
+
+    name: str
+    size: int
+    col_axis: int
+    col_min: float
+    col_max: float
+    row_axis: int
+    row_start: float
+    row_end: float
+    centred_on_eef: bool = False
+
+    def pixel(self, point: Vec3, eef: Vec3) -> tuple[int, int]:
+        shift_col = eef[self.col_axis] if self.centred_on_eef else 0.0
+        shift_row = eef[self.row_axis] if self.centred_on_eef else 0.0
+        col = (point[self.col_axis] - shift_col - self.col_min) / (self.col_max - self.col_min) * self.size
+        row = (point[self.row_axis] - shift_row - self.row_start) / (self.row_end - self.row_start) * self.size
+        return int(math.floor(row)), int(math.floor(col))
+
+    def describe(self) -> str:
+        axes = "xyz"
+        frame = "relative to the EEF" if self.centred_on_eef else "in the robot base frame"
+        return (
+            f"{self.name}: {self.size}x{self.size} RGB, orthographic, {frame}. "
+            f"Column 0..{self.size} spans {axes[self.col_axis]} = {self.col_min}..{self.col_max} m; "
+            f"row 0..{self.size} spans {axes[self.row_axis]} = {self.row_start}..{self.row_end} m."
+        )
+
+
+CAMERAS = (
+    OrthoCamera(CAMERA_NAMES[0], 96, 0, 0.2, 0.8, 1, -0.3, 0.3),
+    OrthoCamera(CAMERA_NAMES[1], 96, 0, 0.2, 0.8, 2, 0.6, 0.0),
+    OrthoCamera(CAMERA_NAMES[2], 64, 0, -0.1, 0.1, 1, -0.1, 0.1, centred_on_eef=True),
+)
+TABLE_RGB = (200, 200, 200)
+CUBE_RGB = (220, 30, 30)
+EEF_RGB = (30, 60, 220)
 
 
 class FakeEnv:
@@ -57,6 +113,7 @@ class FakeEnv:
         self._gripper = 0.0
         self._object = (config.object_xy[0], config.object_xy[1], config.object_half_height)
         self._attached = False
+        self._nudged = False
 
     def observe(self) -> Observation:
         return Observation(
@@ -64,7 +121,7 @@ class FakeEnv:
             ee_pos=self._ee,
             ee_quat=self._quat,
             gripper_pos=self._gripper,
-            images=tuple(self._render(name) for name in CAMERA_NAMES),
+            images=tuple(self._render(camera) for camera in CAMERAS),
         )
 
     def apply(self, target: SafeTarget) -> None:
@@ -73,6 +130,7 @@ class FakeEnv:
         distance = math.sqrt(sum(d * d for d in delta))
         scale = min(1.0, config.max_speed_m_per_tick / distance) if distance > 0 else 0.0
         self._ee = tuple(p + d * scale for p, d in zip(self._ee, delta))
+        self._maybe_nudge()
         self._quat = target.quaternion_wxyz
         self._gripper = self._next_gripper(target.gripper)
         if self._attached:
@@ -103,20 +161,25 @@ class FakeEnv:
             and abs(self._ee[2] - self._object[2]) <= config.grasp_tolerance_z_m
         )
 
-    def _render(self, camera: str) -> Image:
-        """Coarse top-down occupancy frame; the wrist view is centred on the EEF."""
+    def _maybe_nudge(self) -> None:
+        nudge = self.config.nudge
+        if nudge is None or self._nudged or self._attached or self._ee[2] >= nudge.trigger_z:
+            return
+        self._nudged = True
+        x, y, z = self._object
+        self._object = (x + nudge.dx, y + nudge.dy, z)
 
-        config = self.config
-        size = config.image_size
-        lo, hi = config.workspace_min, config.workspace_max
-        centre = (self._ee[0], self._ee[1]) if camera == "wrist_cam" else ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
-        span = 0.2 if camera == "wrist_cam" else hi[0] - lo[0]
-        pixels = bytearray(size * size)
-        for point, value in ((self._object, 255), (self._ee, 128)):
-            col = int((point[0] - centre[0]) / span * size + size / 2)
-            row = int((point[1] - centre[1]) / span * size + size / 2)
-            if 0 <= col < size and 0 <= row < size:
-                pixels[row * size + col] = value
+    def _render(self, camera: OrthoCamera) -> Image:
+        size = camera.size
+        pixels = bytearray(bytes(TABLE_RGB) * size * size)
+        half = self.config.object_half_height
+        for point, rgb, radius in ((self._object, CUBE_RGB, half), (self._ee, EEF_RGB, 0.006)):
+            lo = camera.pixel(tuple(c - radius for c in point), self._ee)
+            hi = camera.pixel(tuple(c + radius for c in point), self._ee)
+            for row in range(max(0, min(lo[0], hi[0])), min(size, max(lo[0], hi[0]) + 1)):
+                for col in range(max(0, min(lo[1], hi[1])), min(size, max(lo[1], hi[1]) + 1)):
+                    offset = (row * size + col) * 3
+                    pixels[offset:offset + 3] = bytes(rgb)
         return Image(size, size, bytes(pixels))
 
 
