@@ -69,6 +69,23 @@ episode is over, and then you stop.
 
 SETUP = ROBOT + "\n" + PROGRAM_CONTRACT + "\n" + CLIENT
 
+
+def clock_text(paused: bool, horizon_s: float, injected_latency_s: float = 0.0) -> str:
+    """The explicit clock statement every agent prompt carries."""
+
+    if paused:
+        return (
+            f"Clock: the simulator pauses while you think. Sim time advances only while every registered\n"
+            f"agent is blocked in host.wait_ticks, so model inference costs no sim time. The control loop\n"
+            f"runs at 15 Hz while it advances. The episode horizon is {horizon_s:g} s of sim time.\n"
+        )
+    return (
+        f"Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\n"
+        f"on the wall clock, and the last program or target keeps running until it is replaced. The\n"
+        f"episode horizon is {horizon_s:g} s, counted from the start of the episode. Injected extra\n"
+        f"latency on your model calls: {injected_latency_s:g} s.\n"
+    )
+
 ROLES = {
     "analyst": """You are the progress analyst, a sub-agent of the parent. Register as Host("analyst").
 In one long REPL cell, loop: host.wait_ticks(30), host.view(), and track EEF height, gripper

@@ -77,15 +77,17 @@ def _count_prime_calls(roots: list[Path], run: AgentRun) -> None:
                 run.api_equivalent_usd += float(usage.get("cost", {}).get("total", 0.0))
 
 
-def run_prime_agent(condition: str, url: str, workdir: Path, done: threading.Event, grace_s: float = 90.0) -> AgentRun:
+def run_prime_agent(
+    condition: str, url: str, workdir: Path, done: threading.Event, clock: str, grace_s: float = 90.0
+) -> AgentRun:
     """Run one Prime Agent parent (B: single writer, C: parent plus three sub-agents) until the episode ends."""
 
     workdir.mkdir(parents=True, exist_ok=True)
     shutil.copy(live_client.__file__, workdir / "live_client.py")
-    (workdir / "setup.md").write_text(SETUP)
+    (workdir / "setup.md").write_text(clock + "\n" + SETUP)
     for name, text in ROLES.items():
         (workdir / f"{name}.md").write_text(text)
-    prompt = SETUP + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
+    prompt = clock + "\n" + SETUP + "\n\n" + (PARENT_C if condition == "C" else PARENT_B)
     sessions = workdir / "sessions"
     command = [
         str(PRIME_AGENT), "-p", "--mode", "json", "--provider", "openai-codex", "--model", ASTRA,
@@ -128,7 +130,9 @@ def _constant_program(target: dict) -> str:
     return f"def control(obs, state):\n    return {target!r}\n"
 
 
-def run_codex_per_step(url: str, workdir: Path, done: threading.Event, call_timeout_s: float = 180.0) -> AgentRun:
+def run_codex_per_step(
+    url: str, workdir: Path, done: threading.Event, clock: str, call_timeout_s: float = 180.0
+) -> AgentRun:
     """Condition A: one Codex call per held target, like RoboLab's agent_eef policy."""
 
     workdir.mkdir(parents=True, exist_ok=True)
@@ -141,7 +145,7 @@ def run_codex_per_step(url: str, workdir: Path, done: threading.Event, call_time
         if view["done"]:
             break
         obs = view["obs"]
-        prompt = SETUP.split("A controller program")[0] + "\n" + PER_STEP.format(
+        prompt = clock + "\n" + SETUP.split("A controller program")[0] + "\n" + PER_STEP.format(
             tick=obs["tick"],
             ee_pos=[round(v, 4) for v in obs["ee_pos"]],
             gripper=obs["gripper_pos"],

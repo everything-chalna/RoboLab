@@ -24,7 +24,7 @@ from policies.async_rlm.contract import CONTROL_HZ
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
 from policies.async_rlm.live import LiveConfig, LiveHost
 from policies.async_rlm.live_agents import run_codex_per_step, run_prime_agent
-from policies.async_rlm.live_prompts import GOAL
+from policies.async_rlm.live_prompts import GOAL, clock_text
 from policies.async_rlm.watchdog import TickOutcome
 
 SCENARIOS = {
@@ -40,12 +40,13 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
     url = host.serve()
     done = threading.Event()
     agent_result = {}
+    clock_prompt = clock_text(clock is ClockMode.PAUSED, max_ticks / CONTROL_HZ)
 
     def agent() -> None:
         if condition == "A":
-            agent_result["run"] = run_codex_per_step(url, folder / "agent", done)
+            agent_result["run"] = run_codex_per_step(url, folder / "agent", done, clock_prompt)
         else:
-            agent_result["run"] = run_prime_agent(condition, url, folder / "agent", done)
+            agent_result["run"] = run_prime_agent(condition, url, folder / "agent", done, clock_prompt)
 
     worker = threading.Thread(target=agent, daemon=True)
     worker.start()
@@ -63,6 +64,8 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
         "clock_mode": clock.value,
         "model": "gpt-6-astra",
         "reasoning_effort": "medium",
+        "explicit_clock_prompt": True,
+        "clock_prompt": clock_prompt,
         "success": success_tick is not None,
         "end_reason": stats.end_reason,
         "sim_time_to_success_s": None if success_tick is None else round(success_tick / CONTROL_HZ, 3),
@@ -90,15 +93,53 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
     return record
 
 
+def summarize(folder: Path) -> str:
+    """Markdown table over every episode.json under folder, one row per condition cell."""
+
+    records = [json.loads(path.read_text()) for path in sorted(folder.glob("*/episode.json"))]
+    cells: dict[tuple, list[dict]] = {}
+    for r in records:
+        key = (r["scenario"], r["clock_mode"], r["condition"], bool(r.get("explicit_clock_prompt")))
+        cells.setdefault(key, []).append(r)
+
+    def median(values: list[float]) -> str:
+        values = sorted(values)
+        return f"{values[len(values) // 2]:.1f}" if values else "-"
+
+    lines = [
+        "| scenario | clock | cond | clock prompt | success | median sim s (success) | median wall s | "
+        "calls/ep | first program tick | rewrite swaps (tick) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for key in sorted(cells):
+        rows = cells[key]
+        wins = [r for r in rows if r["success"]]
+        first = [r["swaps"][0]["tick"] for r in rows if r["swaps"]]
+        rewrites = [
+            str(s["tick"]) for r in rows for s in r["swaps"][1:] if s["author"] not in ("host",)
+        ] if key[2] != "A" else []
+        lines.append(
+            f"| {key[0]} | {key[1]} | {key[2]} | {'yes' if key[3] else 'no'} | {len(wins)}/{len(rows)} | "
+            f"{median([r['sim_time_to_success_s'] for r in wins])} | {median([r['wall_time_s'] for r in rows])} | "
+            f"{sum(r['model_calls'] or 0 for r in rows) / len(rows):.1f} | {median(first)} | "
+            f"{', '.join(rewrites) or '-'} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--condition", choices=("A", "B", "C"), required=True)
-    parser.add_argument("--scenario", choices=tuple(SCENARIOS), required=True)
+    parser.add_argument("--condition", choices=("A", "B", "C"))
+    parser.add_argument("--scenario", choices=tuple(SCENARIOS))
     parser.add_argument("--clock", choices=[m.value for m in ClockMode], default=ClockMode.NON_PAUSING.value)
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--max-ticks", type=int, default=1800)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--summarize", action="store_true", help="only print the table for episodes under --out")
     args = parser.parse_args()
+    if args.summarize:
+        print(summarize(args.out), end="")
+        return
     for index in range(args.episodes):
         stamp = time.strftime("%Y%m%dT%H%M%S")
         folder = args.out / f"{args.condition}_{args.scenario}_{args.clock}_{stamp}_{index}"
