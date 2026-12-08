@@ -119,8 +119,10 @@ def run_prime_agent(
 
 
 def _write_images(images: dict, folder: Path, label: str) -> list[Path]:
+    """Write the given frames as PNGs in camera order; ``images`` may hold any subset of the cameras."""
+
     paths = []
-    for name in CAMERA_NAMES:
+    for name in (name for name in CAMERA_NAMES if name in images):
         image = images[name]
         raw = image.tobytes() if hasattr(image, "tobytes") else image["rgb"]
         height, width = (image.shape[0], image.shape[1]) if hasattr(image, "shape") else (image["height"], image["width"])

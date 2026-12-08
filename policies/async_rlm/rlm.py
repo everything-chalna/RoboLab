@@ -112,10 +112,10 @@ class Repl:
     def llm_query(self, prompt: str, images: tuple[str, ...] = (), propose: bool = False):
         call_id = f"sub{next(self._ids)}"
         names = tuple(name for name in CAMERA_NAMES if name in tuple(images))
-        live_client.request(self.url, "reserve", "root", name=call_id)
         view = self.host.view()
-        paths = _write_images({n: view["images"][n] for n in names}, self.workdir, call_id) if names else []
+        paths = _write_images({n: view["images"][n] for n in names}, self.workdir, call_id)
         text = self.sub_preamble + RLM_SUB.format(cameras=", ".join(names) or "none") + prompt
+        live_client.request(self.url, "reserve", "root", name=call_id)
 
         def work() -> dict:
             result = {"id": call_id, "request": prompt[:300], "reply": "", "proposal": None}

@@ -55,3 +55,10 @@ def test_root_namespace_cannot_propose(monkeypatch, tmp_path):
     host, repl = _repl("rlm_sync", monkeypatch, tmp_path, 0.0)
     assert not hasattr(repl.namespace["host"], "propose")
     host.close()
+
+
+def test_a_query_with_some_cameras_attaches_only_those(monkeypatch, tmp_path):
+    host, repl = _repl("rlm_sync", monkeypatch, tmp_path, 0.0)
+    repl.namespace["llm_query"]("look", images=("wrist_cam",), propose=True)
+    assert sorted(p.name for p in tmp_path.glob("sub1_*.png")) == ["sub1_wrist_cam.png"]
+    host.close()
