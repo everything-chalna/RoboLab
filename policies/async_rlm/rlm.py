@@ -36,14 +36,16 @@ import re
 import threading
 import traceback
 from pathlib import Path
+from typing import Callable
 
 from policies.async_rlm import live_client
 from policies.async_rlm.contract import CAMERA_NAMES
 from policies.async_rlm.live_agents import LUNA, AgentRun, _write_images, codex_call
-from policies.async_rlm.live_prompts import RLM_MODES, RLM_ROOT, RLM_SUB, SINGLE
+from policies.async_rlm.live_prompts import PROGRAM_RULES, RETRY, RLM_MODES, RLM_ROOT, RLM_SUB, SINGLE
 
 OUTPUT_LIMIT = 2000
 SUB_MODEL = LUNA
+RETRYABLE = ("lint:", "compile failed:")
 CODE_BLOCK = re.compile(r"```(?:repl|python|py)?[ \t]*\n(.*?)```", re.DOTALL)
 
 
@@ -54,6 +56,30 @@ def code_block(text: str) -> str | None:
     return match.group(1) if match else None
 
 
+def propose_with_retry(
+    label: str, prompt: str, reply: str, ask: Callable[[str, str], str], propose: Callable[[str], dict], run: AgentRun
+) -> list[dict]:
+    """Propose the program in ``reply``; after a lint or compile rejection, ask the same model once more.
+
+    ``ask(prompt, label)`` makes one model call. The retry prompt is the original prompt plus the
+    rejected source and the host's error. Every attempt is recorded in ``run.program_attempts`` and returned.
+    """
+
+    attempts: list[dict] = []
+    for retry in (False, True):
+        source = code_block(reply)
+        outcome = (
+            propose(source) if source is not None
+            else {"accepted": False, "version": None, "reason": "reply held no python block"}
+        )
+        attempts.append({"label": label + ("_retry" if retry else ""), "retry": retry, **outcome})
+        if retry or outcome["accepted"] or source is None or not outcome["reason"].startswith(RETRYABLE):
+            break
+        reply = ask(prompt + "\n\n" + RETRY.format(source=source, reason=outcome["reason"]), label + "_retry")
+    run.program_attempts.extend(attempts)
+    return attempts
+
+
 def run_single(url: str, workdir: Path, done: threading.Event, clock: str, setup: str) -> AgentRun:
     """One program written from the first view; the host accepts no second one."""
 
@@ -62,19 +88,18 @@ def run_single(url: str, workdir: Path, done: threading.Event, clock: str, setup
     host = live_client.Host("writer", url)
     view = host.view()
     obs = view["obs"]
-    prompt = clock + "\n" + setup + "\n\n" + SINGLE.format(
+    prompt = clock + "\n" + setup + "\n\n" + PROGRAM_RULES + "\n" + SINGLE.format(
         cameras=", ".join(CAMERA_NAMES), ee_pos=[round(v, 4) for v in obs["ee_pos"]], gripper=obs["gripper_pos"]
     )
     try:
         images = _write_images(view["images"], workdir, "single")
-        reply = codex_call(prompt, images, workdir, "single", run, (url, "writer"))
-        source = code_block(reply)
-        if source is None:
-            run.errors.append("reply held no python block")
-        else:
-            outcome = host.propose(source)
-            if not outcome["accepted"]:
-                run.errors.append(f"program rejected: {outcome['reason']}"[:300])
+
+        def ask(text: str, label: str) -> str:
+            return codex_call(text, images, workdir, label, run, (url, "writer"))
+
+        attempts = propose_with_retry("single", prompt, ask(prompt, "single"), ask, host.propose, run)
+        if not attempts[-1]["accepted"]:
+            run.errors.append(f"program rejected: {attempts[-1]['reason']}"[:300])
     except Exception as exc:
         run.errors.append(f"{type(exc).__name__}: {exc}"[:300])
     host.leave()
@@ -117,16 +142,21 @@ class Repl:
         live_client.request(self.url, "reserve", "root", name=call_id)
 
         def work() -> dict:
-            result = {"id": call_id, "request": prompt[:300], "reply": "", "proposal": None}
-            try:
-                result["reply"] = codex_call(
-                    text, paths, self.workdir, call_id, self.run, (self.url, call_id), model=SUB_MODEL
+            result = {"id": call_id, "request": prompt[:300], "reply": "", "proposal": None, "attempts": []}
+
+            def ask(query: str, label: str) -> str:
+                return codex_call(query, paths, self.workdir, label, self.run, (self.url, call_id), model=SUB_MODEL)
+
+            def submit(source: str) -> dict:
+                return live_client.request(
+                    self.url, "propose", call_id, source=source, based_on_tick=view["obs"]["tick"]
                 )
-                source = code_block(result["reply"]) if propose else None
-                if source is not None:
-                    result["proposal"] = live_client.request(
-                        self.url, "propose", call_id, source=source, based_on_tick=view["obs"]["tick"]
-                    )
+
+            try:
+                result["reply"] = ask(text, call_id)
+                if propose and code_block(result["reply"]) is not None:
+                    result["attempts"] = propose_with_retry(call_id, text, result["reply"], ask, submit, self.run)
+                    result["proposal"] = result["attempts"][-1]
             except Exception as exc:
                 result["reply"] = f"ERROR {type(exc).__name__}: {exc}"[:500]
                 self.run.errors.append(f"{call_id}: {result['reply']}")

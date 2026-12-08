@@ -150,6 +150,9 @@ def agent_record(run: AgentRun | None, clock_prompt: str) -> dict:
         "api_equivalent_usd": round(run.api_equivalent_usd, 4) if run else None,
         "models_seen": sorted(run.models) if run else [],
         "agent_errors": run.errors if run else ["agent thread did not finish"],
+        "program_attempts": run.program_attempts if run else [],
+        "program_rejections": sum(not a["accepted"] for a in run.program_attempts) if run else None,
+        "program_retries": sum(a["retry"] for a in run.program_attempts) if run else None,
     }
 
 

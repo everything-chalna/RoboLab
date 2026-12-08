@@ -42,6 +42,7 @@ class AgentRun:
     errors: list[str] = field(default_factory=list)
     models: set[str] = field(default_factory=set)
     log_dir: str = ""
+    program_attempts: list[dict] = field(default_factory=list)
 
 
 def _env(url: str, workdir: Path) -> dict:

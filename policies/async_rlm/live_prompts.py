@@ -70,8 +70,8 @@ obs has .tick, .ee_pos (x, y, z), .ee_quat (w, x, y, z), .gripper_pos and .image
 three frames in camera order {", ".join(CAMERA_NAMES)}; each frame has .width, .height and
 .pixels (bytes, row-major RGB, 3 bytes per pixel). state is a dict that persists across ticks for
 this program version and starts empty. Only these builtins exist: abs, all, any, bool, dict,
-enumerate, float, int, isinstance, len, list, max, min, range, round, sum, tuple, zip, plus the
-module math. No imports. A program that reads obs.images can re-locate objects every tick, but
+enumerate, float, int, isinstance, len, list, max, min, range, round, sum, tuple, zip. math is
+preloaded; never write import. A program that reads obs.images can re-locate objects every tick, but
 scanning every pixel each tick breaks the time budget: sample a sparse grid.
 """
 
@@ -259,9 +259,24 @@ and use sub-LMs to diagnose failures and write corrected programs. Keep each tur
 (15 ticks = 1 s) so you can react. Print only what you need. Stop when status shows done.
 """
 
+PROGRAM_RULES = """Program rules. The host checks every program before it runs and rejects one that breaks them:
+- No `import` or `from ... import` statement anywhere. `math` is preloaded: call math.sqrt(...) directly.
+- Define `def control(obs, state):` at top level, with exactly those two arguments.
+- Use only the builtins listed in the program contract; no names or attributes starting with __.
+"""
+
+RETRY = """The host rejected your program before it ran.
+Error: {reason}
+Rejected program:
+```python
+{source}```
+Fix the error and reply with the whole corrected program in one ```python block.
+"""
+
 RLM_SUB = """You are a sub-LM called by the root of a robot controller. Answer the request below. When it
 asks for a controller program, reply with one ```python block defining control(obs, state) and at
 most two sentences. Attached images, if any, are in this camera order: {cameras}.
 
+""" + PROGRAM_RULES + """
 Request:
 """
