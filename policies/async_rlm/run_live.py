@@ -83,6 +83,7 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
         "model_calls": run.model_calls if run else None,
         "tokens": run.tokens if run else None,
         "api_equivalent_usd": round(run.api_equivalent_usd, 4) if run else None,
+        "models_seen": sorted(run.models) if run else [],
         "agent_errors": run.errors if run else ["agent thread did not finish"],
     }
     (folder / "episode.json").write_text(json.dumps(record, indent=1) + "\n")
@@ -104,7 +105,7 @@ def summarize(folder: Path) -> str:
 
     def median(values: list[float]) -> str:
         values = sorted(values)
-        return f"{values[len(values) // 2]:.1f}" if values else "-"
+        return f"{values[len(values) // 2]:.1f}" if values else "none"
 
     lines = [
         "| scenario | clock | cond | clock prompt | success | median sim s (success) | median wall s | "
@@ -122,7 +123,7 @@ def summarize(folder: Path) -> str:
             f"| {key[0]} | {key[1]} | {key[2]} | {'yes' if key[3] else 'no'} | {len(wins)}/{len(rows)} | "
             f"{median([r['sim_time_to_success_s'] for r in wins])} | {median([r['wall_time_s'] for r in rows])} | "
             f"{sum(r['model_calls'] or 0 for r in rows) / len(rows):.1f} | {median(first)} | "
-            f"{', '.join(rewrites) or '-'} |"
+            f"{', '.join(rewrites) or 'none'} |"
         )
     return "\n".join(lines) + "\n"
 

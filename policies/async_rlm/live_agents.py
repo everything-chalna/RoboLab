@@ -40,6 +40,7 @@ class AgentRun:
     tokens: int = 0
     api_equivalent_usd: float = 0.0
     errors: list[str] = field(default_factory=list)
+    models: set[str] = field(default_factory=set)
     log_dir: str = ""
 
 
@@ -72,6 +73,7 @@ def _count_prime_calls(roots: list[Path], run: AgentRun) -> None:
                     continue
                 seen.add(key)
                 usage = message["usage"]
+                run.models.add(f"{message.get('provider')}/{message.get('model')}")
                 run.model_calls += 1
                 run.tokens += int(usage.get("totalTokens", 0))
                 run.api_equivalent_usd += float(usage.get("cost", {}).get("total", 0.0))
@@ -109,6 +111,8 @@ def run_prime_agent(
     artifacts = Path.home() / ".prime/agent/session-artifacts"
     roots = [sessions] + [artifacts / path.stem for path in sessions.glob("*.jsonl")]
     _count_prime_calls([root for root in roots if root.exists()], run)
+    if run.models != {MODEL_SELECTOR}:
+        run.errors.append(f"INVALID: calls to models other than {MODEL_SELECTOR}: {sorted(run.models)}")
     if process.returncode not in (0, None):
         run.errors.append(f"parent exit code {process.returncode}")
     return run
@@ -137,7 +141,7 @@ def run_codex_per_step(
 
     workdir.mkdir(parents=True, exist_ok=True)
     host = live_client.Host("per_step", url)
-    run = AgentRun(log_dir=str(workdir))
+    run = AgentRun(log_dir=str(workdir), models={f"codex-cli/{ASTRA}"})
     previous: list[str] = []
     step = 0
     while not done.is_set():
