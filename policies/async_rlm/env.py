@@ -9,7 +9,7 @@ import math
 from dataclasses import dataclass
 from typing import Protocol
 
-from policies.async_rlm.contract import CAMERA_NAMES, Image, Observation, SafeTarget, Vec3
+from policies.async_rlm.contract import CAMERA_NAMES, GRIPPER_CLOSED_THRESHOLD, Image, Observation, SafeTarget, Vec3
 
 DOWN_QUAT = (1.0, 0.0, 0.0, 0.0)
 
@@ -84,7 +84,7 @@ class FakeEnv:
 
     def _next_gripper(self, command: float) -> float:
         config = self.config
-        if command < 0.5:
+        if command < GRIPPER_CLOSED_THRESHOLD:
             self._attached = False
             return max(0.0, self._gripper - config.gripper_rate_per_tick)
         if self._attached:

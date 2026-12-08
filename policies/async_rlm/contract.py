@@ -17,6 +17,7 @@ from dataclasses import dataclass
 CAMERA_NAMES = ("over_shoulder_left_camera", "over_shoulder_right_camera", "wrist_cam")
 PROPRIO_KEYS = ("ee_pos", "ee_quat", "gripper_pos")
 CONTROL_HZ = 15.0
+GRIPPER_CLOSED_THRESHOLD = 0.5
 
 Vec3 = tuple[float, float, float]
 QuatWXYZ = tuple[float, float, float, float]
@@ -52,4 +53,5 @@ class SafeTarget:
 
     @classmethod
     def hold(cls, observation: Observation) -> SafeTarget:
-        return cls(observation.ee_pos, observation.ee_quat, 1.0 if observation.gripper_pos >= 0.5 else 0.0)
+        closed = observation.gripper_pos >= GRIPPER_CLOSED_THRESHOLD
+        return cls(observation.ee_pos, observation.ee_quat, 1.0 if closed else 0.0)

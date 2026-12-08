@@ -18,7 +18,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Literal, Sequence
 
-from policies.async_rlm.contract import Observation
+from policies.async_rlm.contract import GRIPPER_CLOSED_THRESHOLD, Observation
 from policies.async_rlm.safety import Rejected, SafetyChecker
 
 Controller = Callable[[Observation, dict], object]
@@ -32,13 +32,13 @@ _BUILTINS = {
     )
 }
 
-HOLD_SOURCE = '''
+HOLD_SOURCE = f'''
 def control(obs, state):
-    return {
+    return {{
         "position": list(obs.ee_pos),
         "quaternion_wxyz": list(obs.ee_quat),
-        "gripper": 1.0 if obs.gripper_pos >= 0.5 else 0.0,
-    }
+        "gripper": 1.0 if obs.gripper_pos >= {GRIPPER_CLOSED_THRESHOLD!r} else 0.0,
+    }}
 '''
 
 FALLBACK_VERSION = 0
