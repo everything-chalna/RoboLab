@@ -27,7 +27,22 @@ API is used.
 - `paused`: the simulation waits for every agent call in flight, as
   RoboLab's agentic policies do today. Latency adds wall time, not sim time.
 - `non_pausing`: agent latency is charged in ticks. The robot holds its last
-  safe target until a program is ready.
+  safe target until a program is ready. The live host's wall-clock version of
+  this mode is kept but no longer used for runs; `virtual` replaces it.
+- `virtual` (live host): sim time is the reference at 15 Hz however fast the
+  sim renders. A model call of L s wall time lets `round(L * 15 * latency_scale)`
+  ticks of the installed program run before its result lands
+  (`--latency-scale`, default 1). Each call is logged in `episode.json` under
+  `calls` with its agent, model, start tick, latency and landing tick.
+
+In the live host, `single`, `rlm_sync` and `rlm_async` first get an authoring
+phase: the robot stays frozen at tick 0 until the first program is accepted,
+240 s of wall time pass, or the agents have made 8 model calls
+(`run_live.AUTHORING_*`). Calls in that phase cost no sim time, and a call
+still running when the robot starts is charged only from that moment.
+`episode.json` records the phase under `authoring` and flags its calls.
+`per_step` writes no program and starts under the clock at once, so its
+first target costs sim time and the programs' first versions do not.
 
 ## Run
 
@@ -43,7 +58,7 @@ intelligence.
 
 ## Live runs
 
-`live.py` runs the same loop on the wall clock and serves a localhost RPC (`live_client.py`) that live agents use to read the view, propose programs and wait for ticks. `run_live.py` runs one episode per condition. Every model call goes to gpt-6-astra with medium reasoning, and every prompt states the clock mode.
+`live.py` runs the same loop on the wall clock and serves a localhost RPC (`live_client.py`) that live agents use to read the view, propose programs and wait for ticks. `run_live.py` runs one episode per condition. Every prompt states the clock mode. The RLM root, `per_step` and `single` call gpt-6-astra and the RLM sub-LMs call gpt-6-luna, all with medium reasoning; `models_seen` and each call record name the model.
 
 | Condition | Agent |
 |---|---|
@@ -51,12 +66,12 @@ intelligence.
 | `single` | One program written from the first view; the host accepts no second one |
 | `rlm_sync` | `rlm.py`: the root of a Recursive Language Model (Zhang, Kraska, Khattab) writes REPL code; `llm_query` calls a depth-one sub-LM and blocks, as in the paper |
 | `rlm_async` | The same root and REPL, but `llm_query` returns at once and sub-LMs run while the root and the robot keep going |
-| `prime_agent` | Prime Agent parent with three `rlm.spawn` sub-agents, kept as a reference harness |
+| `prime_agent` | Prime Agent parent with three `rlm.spawn` sub-agents, kept as a reference agent setup |
 
 In both RLM modes the root cannot propose a program itself: only a sub-LM reply requested with `propose=True` reaches the robot, and it is proposed the moment it lands. Phase 1.5 results (conditions A, B, C = `per_step`, Prime Agent single program, `prime_agent`) are in `results/live/README.md`.
 
 ```bash
-python -m policies.async_rlm.run_live --condition rlm_async --scenario slip --clock non_pausing --episodes 1 --out OUT
+python -m policies.async_rlm.run_live --condition rlm_async --scenario slip --clock virtual --episodes 1 --out OUT
 python -m policies.async_rlm.run_live --summarize --out OUT
 ```
 
@@ -70,7 +85,7 @@ The episode clock starts only after every agent the condition expects has regist
 
 ```bash
 python -m policies.async_rlm.run_pod --ssh root@IP --ssh-port PORT --key KEY \
-    --task BowlStackingLeftOnRightTask --condition rlm_async --clock non_pausing --episodes 1 --out OUT
+    --task BlackItemsInBinTask --condition rlm_async --clock virtual --episodes 1 --out OUT
 ```
 
 ## Limits
