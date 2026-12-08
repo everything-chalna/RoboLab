@@ -5,30 +5,14 @@ from dataclasses import dataclass
 
 import pytest
 
-from policies.async_rlm.agents import (
-    AgentRuntime,
-    ClockMode,
-    FailureDetector,
-    Message,
-    Parent,
-    ProgramRewriter,
-    ProgressAnalyst,
-)
-from policies.async_rlm.env import FakeEnv
-from policies.async_rlm.loop import HostLoop, LoopConfig
+from policies.async_rlm.agents import AgentRuntime, ClockMode, Message, Parent, ProgramRewriter, ProgressAnalyst
+from policies.async_rlm.experiment import EpisodeSpec, build_episode
 from policies.async_rlm.mock import SCENARIOS, ScriptedModel, detect_failure
 from policies.async_rlm.watchdog import TickOutcome
 
 
 def build(scenario, mode, condition, extra=0.0, max_ticks=1800):
-    model = ScriptedModel(SCENARIOS[scenario], per_step=condition == "A", extra_latency_s=extra)
-    runtime = AgentRuntime(model, mode)
-    parent = runtime.spawn(Parent(replan_every_ticks=5 if condition == "A" else None))
-    if condition == "C":
-        runtime.spawn(ProgressAnalyst("analyst", 15), parent)
-        runtime.spawn(FailureDetector("detector", 8), parent)
-        runtime.spawn(ProgramRewriter("rewriter"), parent)
-    loop = HostLoop(FakeEnv(SCENARIOS[scenario].env), runtime, "lift the cube", LoopConfig(max_ticks=max_ticks))
+    loop, runtime = build_episode(EpisodeSpec(condition, scenario, mode, extra, max_ticks=max_ticks))
     loop.run()
     return loop, runtime
 

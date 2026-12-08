@@ -40,7 +40,7 @@ class Event:
 
 
 class HostPort:
-    """The only host surface the agent side can call: read a view, propose a program."""
+    """The only host methods the agent side can call: read a view, propose a program."""
 
     def __init__(self, goal: str, buffer: ObservationBuffer, registry: ProgramRegistry, config: LoopConfig) -> None:
         self._goal = goal
