@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Environment adapters: a kinematic FakeEnv for CPU runs and a RoboLab stub."""
+"""Env protocol and a kinematic FakeEnv for CPU runs; the RoboLab adapter is in robolab_env.py."""
 
 from __future__ import annotations
 
@@ -210,20 +210,3 @@ class FakeEnv:
                     pixels[offset:offset + 3] = bytes(rgb)
         return Image(size, size, bytes(pixels))
 
-
-class RoboLabAdapter:
-    """Stub for Phase 2: maps a RoboLab DROID observation onto ``Observation``.
-
-    The adapter will read ``ee_pos``, ``ee_quat``, ``gripper_pos`` and the three
-    ``CAMERA_NAMES`` RGB views, and send each ``SafeTarget`` through
-    ``policies.ai_native.direct_api.eef_specs.DROID_SPEC`` as an absolute-IK action.
-    """
-
-    def observe(self) -> Observation:
-        raise NotImplementedError("RoboLabAdapter needs Isaac Sim; Phase 2 implements it")
-
-    def apply(self, target: SafeTarget) -> None:
-        raise NotImplementedError("RoboLabAdapter needs Isaac Sim; Phase 2 implements it")
-
-    def succeeded(self) -> bool:
-        raise NotImplementedError("RoboLabAdapter needs Isaac Sim; Phase 2 implements it")
