@@ -9,6 +9,7 @@
     v = host.view()                    # REPL variables: obs, history, images, cameras, swap_log, ...
     host.propose(source)               # stage a controller program; returns accepted/version/reason
     host.wait_ticks(15)                # let 15 control ticks (1 s) pass
+    host.reserve("rewriter")           # register an agent you are about to spawn or wake
     host.leave()                       # always call before the agent stops
 """
 
@@ -57,6 +58,9 @@ class Host:
 
     def status(self) -> dict:
         return self.call("status")
+
+    def reserve(self, name: str) -> dict:
+        return self.call("reserve", name=name)
 
     def leave(self) -> dict:
         return self.call("leave")

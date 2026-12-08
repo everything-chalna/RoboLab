@@ -66,3 +66,19 @@ def test_live_view_carries_no_object_coordinates():
     host = LiveHost(FakeEnv(config), "lift the cube", LiveConfig())
     text = str(host.view("probe"))
     assert "0.6173" not in text and "0.1789" not in text
+
+
+def test_paused_clock_waits_for_a_reserved_agent_until_it_waits():
+    host, url, runner = start(LiveConfig(clock_mode=ClockMode.PAUSED, hz=FAST, max_ticks=600))
+    runner.start()
+    parent = Host("parent", url)
+    parent.reserve("child")
+    waiter = threading.Thread(target=parent.wait_ticks, args=(5,), daemon=True)
+    waiter.start()
+    time.sleep(0.3)
+    assert parent.status()["tick"] == 0
+    child = Host("child", url)
+    child.wait_ticks(5)
+    waiter.join(timeout=5)
+    assert child.status()["tick"] >= 5
+    host.close()

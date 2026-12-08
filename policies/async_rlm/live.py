@@ -12,7 +12,9 @@ Clock modes:
   non_pausing  the loop ticks on the wall clock whatever the agents do.
   paused       the loop advances only while every registered agent is
                blocked in ``wait_ticks``, so sim time stops while any agent
-               thinks (RoboLab's agentic policies pause the same way).
+               thinks (RoboLab's agentic policies pause the same way). An
+               agent that spawns or wakes another reserves it first, so the
+               clock also stops while the new agent starts up.
 """
 
 from __future__ import annotations
@@ -112,6 +114,11 @@ class LiveHost:
             self._cv.notify_all()
             return self._status()
 
+    def reserve(self, agent: str, name: str) -> dict:
+        """Register ``name`` on its behalf before it is spawned or woken, so a paused clock waits for it."""
+
+        return self.register(name)
+
     def leave(self, agent: str) -> dict:
         with self._cv:
             self._registered.discard(agent)
@@ -200,7 +207,7 @@ class LiveHost:
                 method = body.get("method")
                 args = body.get("args", {})
                 handlers = {
-                    "register": host.register, "leave": host.leave, "status": lambda agent: host.status(),
+                    "register": host.register, "reserve": host.reserve, "leave": host.leave, "status": lambda agent: host.status(),
                     "view": host.view, "propose": host.propose, "wait_ticks": host.wait_ticks,
                 }
                 try:

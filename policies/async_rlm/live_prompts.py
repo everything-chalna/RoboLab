@@ -61,6 +61,8 @@ CLIENT = """Talk to the host from your Python REPL:
                                     # cameras, swap_log, current_version, done
     host.propose(source)            # stage a program; returns accepted, version, reason
     host.wait_ticks(n)              # block until n more ticks have run (15 ticks = 1 s)
+    host.reserve(name)              # register an agent before you spawn or wake it, so a paused
+                                    # clock also waits while that agent starts up
     host.status()                   # tick, done, current_version
     host.leave()                    # unregister; call before your turn ends
 The host never tells you whether the task succeeded; status()["done"] turns true when the
@@ -97,8 +99,8 @@ status()["done"] is true, call host.leave() and end your turn.""",
 In one long REPL cell, loop: host.wait_ticks(8), host.view(), and detect failures from evidence:
 an empty grasp (gripper reading >= 0.95), the red cube in the top-down image away from where the
 EEF is heading or no longer where it was, the EEF not moving for 3 s while the episode runs, or a
-rollback or fallback in swap_log. On each new failure send the rewriter a short report with the
-evidence and the tick: agent_message.send(report, receiver_role="sibling", receiver_name="rewriter").
+rollback or fallback in swap_log. On each new failure call host.reserve("rewriter"), then send the rewriter a short report with
+the evidence and the tick: agent_message.send(report, receiver_role="sibling", receiver_name="rewriter").
 Report each distinct failure once. Keep model turns rare: let the code loop. When
 status()["done"] is true, call host.leave() and end your turn.""",
     "rewriter": """You are the program rewriter, a sub-agent of the parent. You wake when the detector or
@@ -119,12 +121,14 @@ controller program while your sub-agents watch and rewrite it.
        import rlm
        setup = open("setup.md").read()
        for name in ("analyst", "detector", "rewriter"):
+           host.reserve(name)
            await rlm.spawn(setup + "\n\n" + open(name + ".md").read(), name=name,
                            model="{model}", thinking="{thinking}")
 3. Then run one REPL cell that loops on host.wait_ticks(15) (the host may pause the simulator
    until every registered agent is waiting, so wait with wait_ticks, never with sleep).
    Stop looping when host.status()["done"] is true. Messages from children may arrive; act on a
-   report only if the rewriter has not already handled it.
+   report only if the rewriter has not already handled it; call host.reserve("rewriter") before you
+   message it.
 4. When done, call host.leave() and end your turn with a one-line summary.
 """.format(model=MODEL_SELECTOR, thinking=THINKING)
 
