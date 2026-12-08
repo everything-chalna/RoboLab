@@ -145,6 +145,7 @@ def codex_call(
     """
 
     answer = workdir / f"{label}_answer.txt"
+    (workdir / f"{label}_prompt.txt").write_text(prompt)
     command = [
         CODEX, "exec", "-m", model, "-c", f'model_reasoning_effort="{THINKING}"', "--skip-git-repo-check",
         "--ephemeral", "-s", "read-only", "--json", "-o", str(answer),
