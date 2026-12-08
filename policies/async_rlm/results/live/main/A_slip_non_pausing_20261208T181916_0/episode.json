@@ -1,0 +1,237 @@
+{
+ "condition": "A",
+ "scenario": "slip",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "success": false,
+ "end_reason": "horizon",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "wall_time_s": 120.01,
+ "paused_wall_s": 0.004,
+ "swaps": [
+  {
+   "tick": 124,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 123,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 266,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 138,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 408,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 138,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 561,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 149,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 729,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 164,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 894,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 161,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1046,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 148,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1204,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 154,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1324,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 116,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1435,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 107,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1560,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 121,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1713,
+   "kind": "swap",
+   "from_version": 11,
+   "to_version": 12,
+   "plan_age_ticks": 149,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 124,
+   "wall_s": 8.21,
+   "author": "per_step",
+   "based_on_tick": 1,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 266,
+   "wall_s": 17.725,
+   "author": "per_step",
+   "based_on_tick": 128,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 408,
+   "wall_s": 27.158,
+   "author": "per_step",
+   "based_on_tick": 270,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 561,
+   "wall_s": 37.352,
+   "author": "per_step",
+   "based_on_tick": 412,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 729,
+   "wall_s": 48.584,
+   "author": "per_step",
+   "based_on_tick": 565,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 894,
+   "wall_s": 59.574,
+   "author": "per_step",
+   "based_on_tick": 733,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 1046,
+   "wall_s": 69.733,
+   "author": "per_step",
+   "based_on_tick": 898,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1204,
+   "wall_s": 80.227,
+   "author": "per_step",
+   "based_on_tick": 1050,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1324,
+   "wall_s": 88.269,
+   "author": "per_step",
+   "based_on_tick": 1208,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1435,
+   "wall_s": 95.617,
+   "author": "per_step",
+   "based_on_tick": 1328,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1560,
+   "wall_s": 103.981,
+   "author": "per_step",
+   "based_on_tick": 1439,
+   "version": 11,
+   "reason": ""
+  },
+  {
+   "tick": 1713,
+   "wall_s": 114.181,
+   "author": "per_step",
+   "based_on_tick": 1564,
+   "version": 12,
+   "reason": ""
+  },
+  {
+   "tick": 1800,
+   "wall_s": 126.738,
+   "author": "per_step",
+   "based_on_tick": 1717,
+   "version": null,
+   "reason": "episode is over"
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 124,
+ "model_calls": 13,
+ "tokens": 244676,
+ "api_equivalent_usd": 0.0,
+ "agent_errors": []
+}

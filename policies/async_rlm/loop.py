@@ -111,7 +111,8 @@ class HostLoop:
 
     def step(self, tick: int, last_safe: SafeTarget) -> SafeTarget:
         observation = self.env.observe()
-        self.buffer.append(observation)
+        if not len(self.buffer) or self.buffer.latest.tick < observation.tick:
+            self.buffer.append(observation)
         self.agents.advance(tick, self.host)
         swapped = self.registry.commit_pending(tick)
         if swapped:

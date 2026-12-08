@@ -1,0 +1,222 @@
+{
+ "condition": "A",
+ "scenario": "calibrated",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "success": false,
+ "end_reason": "horizon",
+ "sim_time_to_success_s": null,
+ "sim_time_s": 120.0,
+ "wall_time_s": 120.009,
+ "paused_wall_s": 0.005,
+ "swaps": [
+  {
+   "tick": 142,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 141,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 306,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 160,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 575,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 131,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 736,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 157,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 881,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 141,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1049,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 164,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1209,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 156,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1391,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 178,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1495,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 100,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1602,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 103,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1700,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 94,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 142,
+   "wall_s": 9.466,
+   "author": "per_step",
+   "based_on_tick": 1,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 306,
+   "wall_s": 20.343,
+   "author": "per_step",
+   "based_on_tick": 146,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 575,
+   "wall_s": 38.33,
+   "author": "per_step",
+   "based_on_tick": 444,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 736,
+   "wall_s": 49.044,
+   "author": "per_step",
+   "based_on_tick": 579,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 881,
+   "wall_s": 58.726,
+   "author": "per_step",
+   "based_on_tick": 740,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 1049,
+   "wall_s": 69.907,
+   "author": "per_step",
+   "based_on_tick": 885,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 1209,
+   "wall_s": 80.607,
+   "author": "per_step",
+   "based_on_tick": 1053,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1391,
+   "wall_s": 92.709,
+   "author": "per_step",
+   "based_on_tick": 1213,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1495,
+   "wall_s": 99.619,
+   "author": "per_step",
+   "based_on_tick": 1395,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1602,
+   "wall_s": 106.804,
+   "author": "per_step",
+   "based_on_tick": 1499,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1700,
+   "wall_s": 113.299,
+   "author": "per_step",
+   "based_on_tick": 1606,
+   "version": 11,
+   "reason": ""
+  },
+  {
+   "tick": 1800,
+   "wall_s": 120.753,
+   "author": "per_step",
+   "based_on_tick": 1704,
+   "version": null,
+   "reason": "episode is over"
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 142,
+ "model_calls": 13,
+ "tokens": 244592,
+ "api_equivalent_usd": 0.0,
+ "agent_errors": [
+  "step 2: JSONDecodeError: Expecting ',' delimiter: line 1 column 29 (char 28)"
+ ]
+}

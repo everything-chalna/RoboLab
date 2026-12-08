@@ -1,0 +1,44 @@
+{
+ "condition": "C",
+ "scenario": "calibrated",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\non the wall clock, and the last program or target keeps running until it is replaced. The\nepisode horizon is 120 s, counted from the start of the episode. Injected extra\nlatency on your model calls: 0 s.\n",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 22.267,
+ "sim_time_s": 22.267,
+ "wall_time_s": 22.214,
+ "paused_wall_s": 0.001,
+ "swaps": [
+  {
+   "tick": 268,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 212,
+   "reason": "",
+   "author": "parent"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 268,
+   "wall_s": 17.855,
+   "author": "parent",
+   "based_on_tick": 56,
+   "version": 1,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 268,
+ "model_calls": 15,
+ "tokens": 196440,
+ "api_equivalent_usd": 0.766,
+ "agent_errors": []
+}

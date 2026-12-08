@@ -1,0 +1,214 @@
+{
+ "condition": "A",
+ "scenario": "calibrated",
+ "clock_mode": "non_pausing",
+ "model": "gpt-6-astra",
+ "reasoning_effort": "medium",
+ "explicit_clock_prompt": true,
+ "clock_prompt": "Clock: the simulator and the robot do NOT pause while you think. The control loop runs at 15 Hz\non the wall clock, and the last program or target keeps running until it is replaced. The\nepisode horizon is 120 s, counted from the start of the episode. Injected extra\nlatency on your model calls: 0 s.\n",
+ "success": true,
+ "end_reason": "success",
+ "sim_time_to_success_s": 116.533,
+ "sim_time_s": 116.533,
+ "wall_time_s": 116.474,
+ "paused_wall_s": 0.004,
+ "swaps": [
+  {
+   "tick": 143,
+   "kind": "swap",
+   "from_version": null,
+   "to_version": 1,
+   "plan_age_ticks": 142,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 292,
+   "kind": "swap",
+   "from_version": 1,
+   "to_version": 2,
+   "plan_age_ticks": 145,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 470,
+   "kind": "swap",
+   "from_version": 2,
+   "to_version": 3,
+   "plan_age_ticks": 174,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 623,
+   "kind": "swap",
+   "from_version": 3,
+   "to_version": 4,
+   "plan_age_ticks": 149,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 774,
+   "kind": "swap",
+   "from_version": 4,
+   "to_version": 5,
+   "plan_age_ticks": 147,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1035,
+   "kind": "swap",
+   "from_version": 5,
+   "to_version": 6,
+   "plan_age_ticks": 257,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1233,
+   "kind": "swap",
+   "from_version": 6,
+   "to_version": 7,
+   "plan_age_ticks": 194,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1384,
+   "kind": "swap",
+   "from_version": 7,
+   "to_version": 8,
+   "plan_age_ticks": 147,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1520,
+   "kind": "swap",
+   "from_version": 8,
+   "to_version": 9,
+   "plan_age_ticks": 132,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1649,
+   "kind": "swap",
+   "from_version": 9,
+   "to_version": 10,
+   "plan_age_ticks": 125,
+   "reason": "",
+   "author": "per_step"
+  },
+  {
+   "tick": 1744,
+   "kind": "swap",
+   "from_version": 10,
+   "to_version": 11,
+   "plan_age_ticks": 91,
+   "reason": "",
+   "author": "per_step"
+  }
+ ],
+ "proposals": [
+  {
+   "tick": 143,
+   "wall_s": 9.522,
+   "author": "per_step",
+   "based_on_tick": 1,
+   "version": 1,
+   "reason": ""
+  },
+  {
+   "tick": 292,
+   "wall_s": 19.452,
+   "author": "per_step",
+   "based_on_tick": 147,
+   "version": 2,
+   "reason": ""
+  },
+  {
+   "tick": 470,
+   "wall_s": 31.284,
+   "author": "per_step",
+   "based_on_tick": 296,
+   "version": 3,
+   "reason": ""
+  },
+  {
+   "tick": 623,
+   "wall_s": 41.51,
+   "author": "per_step",
+   "based_on_tick": 474,
+   "version": 4,
+   "reason": ""
+  },
+  {
+   "tick": 774,
+   "wall_s": 51.568,
+   "author": "per_step",
+   "based_on_tick": 627,
+   "version": 5,
+   "reason": ""
+  },
+  {
+   "tick": 1035,
+   "wall_s": 68.953,
+   "author": "per_step",
+   "based_on_tick": 778,
+   "version": 6,
+   "reason": ""
+  },
+  {
+   "tick": 1233,
+   "wall_s": 82.149,
+   "author": "per_step",
+   "based_on_tick": 1039,
+   "version": 7,
+   "reason": ""
+  },
+  {
+   "tick": 1384,
+   "wall_s": 92.248,
+   "author": "per_step",
+   "based_on_tick": 1237,
+   "version": 8,
+   "reason": ""
+  },
+  {
+   "tick": 1520,
+   "wall_s": 101.3,
+   "author": "per_step",
+   "based_on_tick": 1388,
+   "version": 9,
+   "reason": ""
+  },
+  {
+   "tick": 1649,
+   "wall_s": 109.94,
+   "author": "per_step",
+   "based_on_tick": 1524,
+   "version": 10,
+   "reason": ""
+  },
+  {
+   "tick": 1744,
+   "wall_s": 116.238,
+   "author": "per_step",
+   "based_on_tick": 1653,
+   "version": 11,
+   "reason": ""
+  }
+ ],
+ "rejected_targets": 0,
+ "faults": 0,
+ "watchdog_trips": 0,
+ "holding_ticks": 143,
+ "model_calls": 11,
+ "tokens": 207561,
+ "api_equivalent_usd": 0.0,
+ "agent_errors": []
+}
