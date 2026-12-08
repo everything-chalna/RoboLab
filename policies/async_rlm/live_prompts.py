@@ -12,6 +12,7 @@ from policies.async_rlm.safety import SafetyLimits
 GOAL = "Pick up the red cube and lift it so its centre is at least 0.15 m above the table."
 MODEL_SELECTOR = "openai-codex/gpt-6-astra"
 THINKING = "medium"
+EXPECTED_AGENTS = {"A": ("per_step",), "B": ("writer",), "C": ("parent", "analyst", "detector", "rewriter")}
 
 
 def _limits() -> str:
@@ -103,8 +104,10 @@ rollback or fallback in swap_log. On each new failure call host.reserve("rewrite
 the evidence and the tick: agent_message.send(report, receiver_role="sibling", receiver_name="rewriter").
 Report each distinct failure once. Keep model turns rare: let the code loop. When
 status()["done"] is true, call host.leave() and end your turn.""",
-    "rewriter": """You are the program rewriter, a sub-agent of the parent. You wake when the detector or
-the parent sends you a failure report. Each time you wake: host = Host("rewriter"); v = host.view();
+    "rewriter": """You are the program rewriter, a sub-agent of the parent. On your first turn only start up:
+host = Host("rewriter"); host.wait_ticks(1); host.leave(); then end your turn. After that you wake
+when the detector or the parent sends you a failure report. Each time you wake:
+host = Host("rewriter"); v = host.view();
 write a corrected controller program (prefer one that locates the red cube in the top-down image
 every tick), host.propose(source); if it is rejected, fix it and propose once more; tell the parent
 what you changed with agent_message.send(text, receiver_role="parent"); then host.leave() and end
@@ -114,16 +117,18 @@ your turn. If status()["done"] is true, call host.leave() and end your turn with
 PARENT_C = """You are the parent of an asynchronous recursive agent team. The robot runs your
 controller program while your sub-agents watch and rewrite it.
 
-1. Register as Host("parent"), call host.view(), locate the red cube in the images, and propose an
-   initial controller program as soon as you can.
-2. Spawn three sub-agents in one REPL cell (each child gets the shared setup plus its role, read
-   from the files in this directory):
+1. Before you look at the scene, register and spawn three sub-agents in one REPL cell (each
+   child gets the shared setup plus its role, read from the files in this directory):
        import rlm
+       host = Host("parent")
        setup = open("setup.md").read()
        for name in ("analyst", "detector", "rewriter"):
            host.reserve(name)
            await rlm.spawn(setup + "\n\n" + open(name + ".md").read(), name=name,
                            model="{model}", thinking="{thinking}")
+   The episode clock starts once all three have registered; host.view() waits until then.
+2. Call host.view(), locate the task objects in the images, and propose an initial controller
+   program as soon as you can.
 3. Then run one REPL cell that loops on host.wait_ticks(15) (the host may pause the simulator
    until every registered agent is waiting, so wait with wait_ticks, never with sleep).
    Stop looping when host.status()["done"] is true. Messages from children may arrive; act on a

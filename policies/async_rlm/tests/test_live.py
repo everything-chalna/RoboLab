@@ -82,3 +82,41 @@ def test_paused_clock_waits_for_a_reserved_agent_until_it_waits():
     waiter.join(timeout=5)
     assert child.status()["tick"] >= 5
     host.close()
+
+
+def test_clock_starts_only_after_every_expected_agent_registers():
+    config = LiveConfig(hz=FAST, max_ticks=600, expected_agents=("parent", "child"))
+    host, url, runner = start(config)
+    runner.start()
+    parent = Host("parent", url)
+    time.sleep(0.3)
+    status = parent.status()
+    assert not status["started"] and status["tick"] == 0
+    Host("child", url)
+    assert parent.wait_ticks(3)["tick"] >= 3
+    host.close()
+    assert host.stats.prestart_wall_s >= 0.25
+    assert set(host.stats.checkin_s) == {"parent", "child"} and host.stats.missing_at_start == []
+
+
+def test_prestart_timeout_starts_the_clock_and_names_the_missing_agent():
+    config = LiveConfig(hz=FAST, max_ticks=30, expected_agents=("parent", "late"), prestart_timeout_s=0.3)
+    host, url, runner = start(config)
+    runner.start()
+    Host("parent", url)
+    runner.join(timeout=10)
+    host.close()
+    assert host.stats.end_reason == "horizon"
+    assert host.stats.missing_at_start == ["late"]
+
+
+def test_paused_clock_runs_freely_once_the_single_writer_leaves():
+    host, url, runner = start(LiveConfig(clock_mode=ClockMode.PAUSED, hz=FAST, max_ticks=600, max_programs=1))
+    runner.start()
+    writer = Host("writer", url)
+    writer.view()
+    assert writer.propose(grasp_program(FakeEnvConfig().object_xy))["accepted"]
+    writer.leave()
+    runner.join(timeout=10)
+    host.close()
+    assert host.stats.end_reason == "success"

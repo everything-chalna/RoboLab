@@ -24,7 +24,7 @@ from policies.async_rlm.contract import CONTROL_HZ
 from policies.async_rlm.env import FakeEnv, FakeEnvConfig, Nudge, Slip
 from policies.async_rlm.live import LiveConfig, LiveHost
 from policies.async_rlm.live_agents import run_codex_per_step, run_prime_agent
-from policies.async_rlm.live_prompts import GOAL, clock_text
+from policies.async_rlm.live_prompts import EXPECTED_AGENTS, GOAL, clock_text
 from policies.async_rlm.watchdog import TickOutcome
 
 SCENARIOS = {
@@ -35,7 +35,10 @@ SCENARIOS = {
 
 
 def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, max_ticks: int) -> dict:
-    config = LiveConfig(clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "B" else None)
+    config = LiveConfig(
+        clock_mode=clock, max_ticks=max_ticks, max_programs=1 if condition == "B" else None,
+        expected_agents=EXPECTED_AGENTS[condition],
+    )
     host = LiveHost(FakeEnv(SCENARIOS[scenario]), GOAL, config)
     url = host.serve()
     done = threading.Event()
@@ -72,6 +75,9 @@ def run_episode(condition: str, scenario: str, clock: ClockMode, folder: Path, m
         "sim_time_s": round(host.tick / CONTROL_HZ, 3),
         "wall_time_s": stats.wall_s,
         "paused_wall_s": round(stats.paused_wall_s, 3),
+        "prestart_wall_s": stats.prestart_wall_s,
+        "agent_checkin_s": stats.checkin_s,
+        "missing_at_clock_start": stats.missing_at_start,
         "swaps": [
             {**dataclasses.asdict(r), "author": authors.get(r.to_version, "host")} for r in loop.swap_log
         ],

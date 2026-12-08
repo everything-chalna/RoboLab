@@ -44,6 +44,8 @@ class LiveConfig:
     paused_stall_s: float = 240.0
     max_programs: int | None = None
     view_history: int = 15
+    expected_agents: tuple[str, ...] = ()
+    prestart_timeout_s: float = 300.0
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,9 @@ class LiveStats:
     end_reason: str = ""
     wall_s: float = 0.0
     paused_wall_s: float = 0.0
+    prestart_wall_s: float = 0.0
+    checkin_s: dict[str, float] = field(default_factory=dict)
+    missing_at_start: list[str] = field(default_factory=list)
     proposals: list[ProposalRecord] = field(default_factory=list)
 
 
@@ -86,8 +91,14 @@ CAMERA_GUIDE = "\n".join(camera.describe() for camera in CAMERAS)
 class LiveHost:
     """Owns the env, loop and registry; every agent-facing method takes ``_cv``.
 
-    Invariants: ``tick`` only grows; in paused mode a tick runs only when
-    ``_registered`` is non-empty and every registered agent is in ``_waiting``.
+    Pre-start: the episode clock starts once every agent in
+    ``expected_agents`` has registered itself (by default, the first agent to
+    register), or after ``prestart_timeout_s``. Until then ``view``,
+    ``propose`` and ``wait_ticks`` block for registered agents, so session start-up costs no
+    episode time and no agent sees the scene early.
+
+    Invariants: ``tick`` only grows and stays 0 before the clock starts; in
+    paused mode a tick runs only when every registered agent is in ``_waiting``.
     """
 
     def __init__(self, env: FakeEnv, goal: str, config: LiveConfig = LiveConfig()) -> None:
@@ -102,7 +113,9 @@ class LiveHost:
         self._waiting: dict[str, int] = {}
         self._accepted = 0
         self.sources: dict[int, str] = {}
-        self._start = time.monotonic()
+        self.started = False
+        self._ready = time.monotonic()
+        self._start = self._ready
         self._server: ThreadingHTTPServer | None = None
 
     def _wall(self) -> float:
@@ -111,13 +124,34 @@ class LiveHost:
     def register(self, agent: str) -> dict:
         with self._cv:
             self._registered.add(agent)
+            self.stats.checkin_s.setdefault(agent, round(time.monotonic() - self._ready, 3))
+            expected = self.config.expected_agents
+            if not self.started and set(expected) <= set(self.stats.checkin_s):
+                self._begin()
             self._cv.notify_all()
             return self._status()
 
     def reserve(self, agent: str, name: str) -> dict:
         """Register ``name`` on its behalf before it is spawned or woken, so a paused clock waits for it."""
 
-        return self.register(name)
+        with self._cv:
+            self._registered.add(name)
+            self._cv.notify_all()
+            return self._status()
+
+    def _begin(self) -> None:
+        self.started = True
+        self._start = time.monotonic()
+        self.stats.prestart_wall_s = round(self._start - self._ready, 3)
+        self.stats.missing_at_start = sorted(set(self.config.expected_agents) - set(self.stats.checkin_s))
+        self._cv.notify_all()
+
+    def _await_start(self, agent: str) -> None:
+        if agent not in self._registered:
+            return
+        deadline = time.monotonic() + self.config.prestart_timeout_s + 60.0
+        while not self.started and not self.done and time.monotonic() < deadline:
+            self._cv.wait(timeout=0.5)
 
     def leave(self, agent: str) -> dict:
         with self._cv:
@@ -137,11 +171,13 @@ class LiveHost:
             "done": self.done,
             "hz": self.config.hz,
             "clock_mode": self.config.clock_mode.value,
+            "started": self.started,
             "current_version": current.version if current else None,
         }
 
     def view(self, agent: str, history: int | None = None) -> dict:
         with self._cv:
+            self._await_start(agent)
             view = self.loop.host.view()
             count = min(history or self.config.view_history, len(view.history))
             latest = view.obs
@@ -164,6 +200,7 @@ class LiveHost:
 
     def propose(self, agent: str, source: str, based_on_tick: int) -> dict:
         with self._cv:
+            self._await_start(agent)
             limit = self.config.max_programs
             if limit is not None and self._accepted >= limit:
                 result: Any = Rejected(f"this condition allows {limit} program(s) per episode")
@@ -183,8 +220,9 @@ class LiveHost:
             return {"accepted": accepted, "version": record.version, "reason": record.reason, "tick": self.tick}
 
     def wait_ticks(self, agent: str, count: int, timeout_s: float = 600.0) -> dict:
-        deadline = time.monotonic() + timeout_s
         with self._cv:
+            self._await_start(agent)
+            deadline = time.monotonic() + timeout_s
             target = self.tick + max(1, int(count))
             self._waiting[agent] = target
             self._cv.notify_all()
@@ -196,7 +234,7 @@ class LiveHost:
     def _may_advance(self) -> bool:
         if self.config.clock_mode is ClockMode.NON_PAUSING:
             return True
-        return bool(self._registered) and self._registered <= set(self._waiting)
+        return self._registered <= set(self._waiting)
 
     def serve(self) -> str:
         host = self
@@ -234,8 +272,12 @@ class LiveHost:
         config = self.config
         period = 1.0 / config.hz
         last_safe = SafeTarget.hold(self.loop.env.observe())
-        next_due = time.monotonic()
         with self._cv:
+            while not self.started and time.monotonic() - self._ready < config.prestart_timeout_s:
+                self._cv.wait(timeout=0.2)
+            if not self.started:
+                self._begin()
+            next_due = time.monotonic()
             while True:
                 if self.tick >= config.max_ticks:
                     self._finish("horizon")
