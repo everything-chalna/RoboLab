@@ -110,8 +110,14 @@ class ProgramRegistry:
     def current(self) -> Program | None:
         return self._active.program if self._active else None
 
-    def propose(self, source: str, author: str, window: Sequence[Observation]) -> Program | Rejected:
-        """Compile and smoke-test a candidate off the control path; stage it if it passes."""
+    def propose(
+        self, source: str, author: str, window: Sequence[Observation], based_on_tick: int
+    ) -> Program | Rejected:
+        """Compile and smoke-test a candidate off the control path; stage it if it passes.
+
+        ``based_on_tick`` is the newest observation the author saw; plan age at
+        swap is measured from it.
+        """
 
         if not window:
             return Rejected("smoke test needs at least one recorded observation")
@@ -126,7 +132,7 @@ class ProgramRegistry:
             verdict = self._checker.validate(raw)
             if isinstance(verdict, Rejected):
                 return Rejected(f"smoke test rejected target at tick {observation.tick}: {verdict.reason}")
-        program = Program(self._next_version, author, source, control, based_on_tick=window[-1].tick)
+        program = Program(self._next_version, author, source, control, based_on_tick)
         self._next_version += 1
         self._pending = program
         return program

@@ -38,7 +38,7 @@ class ProposeAt:
 
     def advance(self, tick, host):
         if tick in self.schedule:
-            self.results[tick] = host.propose(self.schedule[tick], "test")
+            self.results[tick] = host.propose(self.schedule[tick], "test", tick)
 
 
 def run(schedule, ticks=60):

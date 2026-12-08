@@ -58,8 +58,8 @@ class HostPort:
             current.version if current else None,
         )
 
-    def propose(self, source: str, author: str) -> Program | Rejected:
-        return self._registry.propose(source, author, self._buffer.window(self._config.smoke_window))
+    def propose(self, source: str, author: str, based_on_tick: int) -> Program | Rejected:
+        return self._registry.propose(source, author, self._buffer.window(self._config.smoke_window), based_on_tick)
 
 
 class AgentSide(Protocol):

@@ -31,40 +31,40 @@ def registry(timer=None):
 
 def test_candidate_waits_for_tick_boundary():
     reg = registry()
-    program = reg.propose(HOLD, "rewriter", window())
+    program = reg.propose(HOLD, "rewriter", window(), based_on_tick=3)
     assert reg.current is None
     record = reg.commit_pending(tick=7)
     assert reg.current is program
-    assert (record.kind, record.from_version, record.to_version, record.plan_age_ticks) == ("swap", None, 1, 7)
+    assert (record.kind, record.from_version, record.to_version, record.plan_age_ticks) == ("swap", None, 1, 4)
     assert reg.commit_pending(tick=8) is None
 
 
 def test_newer_candidate_replaces_staged_one():
     reg = registry()
-    reg.propose(HOLD, "a", window())
-    second = reg.propose(HOLD, "b", window())
+    reg.propose(HOLD, "a", window(), 0)
+    second = reg.propose(HOLD, "b", window(), 0)
     reg.commit_pending(tick=1)
     assert reg.current is second
 
 
 def test_compile_error_and_missing_entry_point_are_rejected():
     reg = registry()
-    assert isinstance(reg.propose("def control(:", "x", window()), Rejected)
-    assert isinstance(reg.propose("x = 1", "x", window()), Rejected)
-    assert isinstance(reg.propose("import os\ndef control(obs, state): pass", "x", window()), Rejected)
+    assert isinstance(reg.propose("def control(:", "x", window(), 0), Rejected)
+    assert isinstance(reg.propose("x = 1", "x", window(), 0), Rejected)
+    assert isinstance(reg.propose("import os\ndef control(obs, state): pass", "x", window(), 0), Rejected)
 
 
 def test_smoke_test_rejects_unsafe_output():
     bad = "def control(obs, state):\n    return {'position': [9, 9, 9], 'quaternion_wxyz': [1, 0, 0, 0], 'gripper': 0}"
-    result = registry().propose(bad, "x", window())
+    result = registry().propose(bad, "x", window(), 0)
     assert isinstance(result, Rejected) and "workspace" in result.reason
 
 
 def test_fault_rolls_back_to_previous_version():
     reg = registry()
-    reg.propose(HOLD, "w", window())
+    reg.propose(HOLD, "w", window(), 0)
     reg.commit_pending(tick=1)
-    reg.propose(CRASH_WHEN_CLOSED, "w", window())
+    reg.propose(CRASH_WHEN_CLOSED, "w", window(), 0)
     reg.commit_pending(tick=2)
     closed = replace(FakeEnv().observe(), gripper_pos=1.0)
     assert isinstance(reg.run(closed), Fault)
@@ -74,7 +74,7 @@ def test_fault_rolls_back_to_previous_version():
 
 def test_rollback_without_history_installs_fallback():
     reg = registry()
-    reg.propose(HOLD, "w", window())
+    reg.propose(HOLD, "w", window(), 0)
     reg.commit_pending(tick=1)
     record = reg.rollback(tick=2, reason="fault")
     assert record.kind == "fallback" and reg.current.version == FALLBACK_VERSION
@@ -83,14 +83,14 @@ def test_rollback_without_history_installs_fallback():
 def test_overrun_is_a_fault():
     clock = iter([0.0, 1.0])
     reg = registry(timer=lambda: next(clock))
-    result = reg.propose(HOLD, "w", window())
+    result = reg.propose(HOLD, "w", window(), 0)
     assert isinstance(result, Rejected) and "time budget" in result.reason
 
 
 def test_swap_log_is_tick_ordered():
     reg = registry()
     for tick in range(1, 4):
-        reg.propose(HOLD, "w", window())
+        reg.propose(HOLD, "w", window(), 0)
         reg.commit_pending(tick)
     assert [r.tick for r in reg.log] == [1, 2, 3]
     assert [r.to_version for r in reg.log] == [1, 2, 3]

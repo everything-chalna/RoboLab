@@ -108,7 +108,7 @@ class Parent(Agent):
         return "write the controller program"
 
     def on_reply(self, reply: ModelReply, request: ModelRequest, runtime: AgentRuntime) -> None:
-        runtime.propose(reply.text, self.name)
+        runtime.propose(reply.text, self.name, request.evidence_tick)
         if self.replan_every_ticks is not None:
             self._next_call_tick = runtime.tick + self.replan_every_ticks
 
@@ -116,7 +116,7 @@ class Parent(Agent):
         if message.kind in ("program", "declined"):
             self._rewrite_in_flight = False
             if message.kind == "program":
-                result = runtime.propose(message.text, message.sender)
+                result = runtime.propose(message.text, message.sender, message.evidence_tick)
                 if isinstance(result, Rejected):
                     self._request_rewrite(runtime, f"candidate rejected: {result.reason}", message)
             return
@@ -252,8 +252,8 @@ class AgentRuntime:
         self.events.append(AgentEvent(self.tick, sender.name, f"send:{kind}", text[:80]))
         receiver.receive(Message(sender.name, kind, text, evidence_tick), self)
 
-    def propose(self, source: str, author: str) -> Program | Rejected:
-        result = self.host.propose(source, author)
+    def propose(self, source: str, author: str, based_on_tick: int) -> Program | Rejected:
+        result = self.host.propose(source, author, based_on_tick)
         detail = f"rejected: {result.reason}" if isinstance(result, Rejected) else f"staged v{result.version}"
         self.events.append(AgentEvent(self.tick, author, "propose", detail))
         return result
