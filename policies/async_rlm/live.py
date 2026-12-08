@@ -46,6 +46,9 @@ from policies.async_rlm.env import Env
 from policies.async_rlm.loop import HostLoop, LoopConfig, LoopStats
 from policies.async_rlm.safety import Rejected, SafetyChecker, SafetyLimits
 
+YIELD_S = 0.001
+"""The loop releases the host lock at least this long after every tick so RPCs are not starved by a slow env."""
+
 
 @dataclass(frozen=True)
 class LiveConfig:
@@ -421,9 +424,8 @@ class LiveHost:
                     self._finish("env_terminated")
                     break
                 next_due += period
-                delay = next_due - time.monotonic()
-                if paced and delay > 0:
-                    self._cv.wait(timeout=delay)
+                delay = next_due - time.monotonic() if paced else 0.0
+                self._cv.wait(timeout=max(delay, YIELD_S))
         return self.stats
 
     def _finish(self, reason: str) -> None:

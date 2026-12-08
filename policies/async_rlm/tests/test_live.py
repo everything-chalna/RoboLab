@@ -176,3 +176,24 @@ def test_latency_scale_multiplies_the_ticks_a_call_costs():
     request(url, "call_start", "agent")
     assert request(url, "call_end", "agent", latency_s=1.0)["tick"] == 30
     host.close()
+
+
+class SlowEnv(FakeEnv):
+    """Renders slower than the control rate, like RoboLab's ~3 Hz cameras."""
+
+    def apply(self, target) -> None:
+        time.sleep(0.1)
+        super().apply(target)
+
+
+def test_virtual_clock_answers_calls_while_the_env_steps_slower_than_real_time():
+    host = LiveHost(SlowEnv(), FAKE_BRIEF, LiveConfig(clock_mode=ClockMode.VIRTUAL, hz=15.0, max_ticks=600))
+    url = host.serve()
+    threading.Thread(target=host.run, daemon=True).start()
+    Host("agent", url)
+    request(url, "call_start", "agent")
+    time.sleep(0.5)
+    landed = request(url, "call_end", "agent", latency_s=0.4)
+    host.close()
+    assert landed["tick"] == 6
+    assert [(c.start_tick, c.land_tick) for c in host.stats.calls] == [(0, 6)]
