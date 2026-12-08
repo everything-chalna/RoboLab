@@ -18,7 +18,8 @@ API is used.
 | `observations.py` | Ring buffer and the frozen `AgentView` read as REPL-style variables |
 | `agents.py` | Parent, progress analyst, failure detector, program rewriter; `spawn` and `send` follow Prime Agent's `rlm.spawn` and `agent_message.send` |
 | `mock.py` | `ScriptedModel` with per-scenario cube estimates and configurable latency |
-| `env.py` | `FakeEnv` (kinematic EEF, toy grasp) and a `RoboLabAdapter` stub |
+| `env.py` | `Env` protocol and `FakeEnv` (kinematic EEF, toy grasp) |
+| `robolab_env.py` | `RoboLabEnv`: one DROID RobolabEnv behind the `Env` protocol, EEF targets turned into joint steps by RoboLab's `DroidJointTargetAdapter` |
 | `experiment.py` | Conditions A, B, C, episode metrics and the latency sweep |
 
 ## Clock modes
@@ -50,6 +51,17 @@ python -m policies.async_rlm.run_live --summarize --out OUT
 ```
 
 These commands make real model calls and need a ChatGPT login in Codex CLI (A) and in Prime Agent (B, C).
+
+## RoboLab on a GPU pod (Phase 2)
+
+`robolab_host.py` runs one live episode on a RoboLab task with Isaac Sim and serves the same RPC on a fixed port. `run_pod.py` runs on the machine with the model logins: it starts the host over SSH, forwards the port with `ssh -L`, runs the agents through the tunnel and writes one `episode.json` per episode with both halves. `pod/runpod.py` creates, inspects and terminates the pod (reads `RUNPOD_API_KEY`), and `pod/setup_pod.sh` installs RoboLab with `uv sync --extra isaac50` on it.
+
+The episode clock starts only after every agent the condition expects has registered (A `per_step`, B `writer`, C parent plus three sub-agents), so session start-up costs no episode time; `prestart_wall_s` and `agent_checkin_s` record it. An agent that spawns or wakes another calls `host.reserve(name)` first, so the paused clock also waits while that agent starts up.
+
+```bash
+python -m policies.async_rlm.run_pod --ssh root@IP --ssh-port PORT --key KEY \
+    --task BowlStackingLeftOnRightTask --condition C --clock non_pausing --episodes 1 --out OUT
+```
 
 ## Limits
 
