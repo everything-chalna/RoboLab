@@ -85,6 +85,7 @@ def main() -> None:
         url = host.serve(args.port)
         print(json.dumps({"ready": url, "goal": goal, "max_ticks": max_ticks, "task_ticks": task_ticks}), flush=True)
         stats = host.run()
+        lingering = host.drain()
         host.close()
         save_frames(live_env, args.out / "frames", "end")
         record = host_record(host, args.condition, args.task, args.out)
@@ -95,6 +96,7 @@ def main() -> None:
             seed=args.seed,
             achieved_hz=round(host.tick / running_s, 2) if running_s > 0 else None,
             env_results=env.get_env_results(),
+            agents_not_left=lingering,
         )
         (args.out / "host.json").write_text(json.dumps(record, indent=1, default=str) + "\n")
         print(json.dumps({k: record[k] for k in ("success", "end_reason", "sim_time_s", "wall_time_s",

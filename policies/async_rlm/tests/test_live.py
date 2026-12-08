@@ -164,6 +164,7 @@ def test_virtual_clock_runs_during_a_sub_call_while_the_root_delegates():
     time.sleep(0.2)
     assert root.status()["tick"] == 15
     root.leave()
+    assert host.drain(timeout_s=1.0) == []
     host.close()
 
 

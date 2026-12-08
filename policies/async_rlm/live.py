@@ -428,6 +428,15 @@ class LiveHost:
         self.stats.wall_s = round(self._wall(), 3)
         self._cv.notify_all()
 
+    def drain(self, timeout_s: float = 300.0) -> list[str]:
+        """After the episode, keep serving until every agent has left; returns the ones that never did."""
+
+        deadline = time.monotonic() + timeout_s
+        with self._cv:
+            while self._registered and time.monotonic() < deadline:
+                self._cv.wait(timeout=0.5)
+            return sorted(self._registered)
+
     def close(self) -> None:
         if self._server:
             self._server.shutdown()

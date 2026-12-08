@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import socket
 import statistics
 import subprocess
 import time
@@ -44,6 +45,19 @@ class Pod:
 
     def copy_back(self, remote: str, local: Path) -> None:
         subprocess.run(["scp", *self.base, "-P", str(self.port), "-rq", f"{self.target}:{remote}", str(local)], check=True)
+
+
+def assert_port_free(port: int) -> None:
+    """Fail before launching when another local process already listens on the tunnel port.
+
+    Otherwise ssh -L binds only the free address family and the agents talk to that other process.
+    """
+
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as exc:
+            raise RuntimeError(f"local port {port} is taken; pass a free --port") from exc
 
 
 def wait_ready(url: str, process: subprocess.Popen, timeout_s: float) -> float:
@@ -115,13 +129,14 @@ def main() -> None:
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--horizon-s", type=float, default=None)
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=18765)
     parser.add_argument("--host-start-timeout-s", type=float, default=1200.0)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     pod = Pod(args.ssh, args.ssh_port, args.key)
     url = f"http://127.0.0.1:{args.port}"
-    tunnel = subprocess.Popen(pod.ssh("-N", "-L", f"{args.port}:127.0.0.1:{args.port}"))
+    assert_port_free(args.port)
+    tunnel = subprocess.Popen(pod.ssh("-N", "-o", "ExitOnForwardFailure=yes", "-L", f"{args.port}:127.0.0.1:{args.port}"))
     try:
         for index in range(args.episodes):
             stamp = time.strftime("%Y%m%dT%H%M%S")
