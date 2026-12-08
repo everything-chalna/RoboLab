@@ -25,6 +25,7 @@ from policies.ai_native.common.prompts import DROID_EEF_FRAME_PROMPT, DROID_ROBO
 from policies.async_rlm.contract import CAMERA_NAMES, GRIPPER_CLOSED_THRESHOLD, Image, Observation, SafeTarget
 from policies.async_rlm.live import Brief
 from policies.async_rlm.safety import SafetyLimits
+from robolab.core.utils.isaaclab_compat import as_torch, quat_isaaclab_to_wxyz
 
 ROBOLAB_LIMITS = SafetyLimits(workspace_min=(0.15, -0.6, 0.0), workspace_max=(0.95, 0.6, 0.9))
 
@@ -46,10 +47,51 @@ wrist_cam is mounted on the gripper and moves with it.""",
     )
 
 
+class _Lab2Data:
+    """Articulation data as torch tensors with WXYZ quaternions, whatever the Isaac Lab major version."""
+
+    def __init__(self, data: Any) -> None:
+        self._data = data
+
+    def __getattr__(self, name: str) -> Any:
+        value = as_torch(getattr(self._data, name))
+        return quat_isaaclab_to_wxyz(value) if name.endswith("quat_w") else value
+
+
+class _Lab2Jacobians:
+    def __init__(self, view: Any) -> None:
+        self._view = view
+
+    def get_jacobians(self) -> torch.Tensor:
+        return as_torch(self._view.get_jacobians())
+
+
+class _Lab2Robot:
+    def __init__(self, robot: Any) -> None:
+        self._robot = robot
+        self.data = _Lab2Data(robot.data)
+        self.root_physx_view = _Lab2Jacobians(robot.root_physx_view)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._robot, name)
+
+
+class _Lab2Env:
+    """What DroidJointTargetAdapter reads of the env, in the Isaac Lab 2 form it was written for.
+
+    On Isaac Lab 3 (isaac60, the only stack that starts on 595-branch drivers) articulation
+    buffers are Warp arrays and quaternions are XYZW; the adapter calls .detach() and reads WXYZ.
+    """
+
+    def __init__(self, env: Any) -> None:
+        self.num_envs = env.num_envs
+        self.scene = {DroidJointTargetAdapter.asset_name: _Lab2Robot(env.scene[DroidJointTargetAdapter.asset_name])}
+
+
 def _numpy(value: Any) -> np.ndarray:
-    if isinstance(value, torch.Tensor):
-        value = value.detach().cpu().numpy()
-    return np.asarray(value)
+    if isinstance(value, np.ndarray):
+        return value
+    return as_torch(value).detach().cpu().numpy()
 
 
 class RoboLabEnv:
@@ -60,7 +102,7 @@ class RoboLabEnv:
             raise ValueError("the live host drives exactly one RoboLab env")
         self._env = env
         self._adapter = DroidJointTargetAdapter()
-        self._adapter.bind_environment(env)
+        self._adapter.bind_environment(_Lab2Env(env))
         self._image_width = image_width
         env.reset()
         self._obs, _ = env.reset()

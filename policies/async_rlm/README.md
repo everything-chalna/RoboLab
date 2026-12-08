@@ -64,7 +64,7 @@ These commands make real model calls and need a ChatGPT login in Codex CLI (Prim
 
 ## RoboLab on a GPU pod (Phase 2)
 
-`robolab_host.py` runs one live episode on a RoboLab task with Isaac Sim and serves the same RPC on a fixed port. `run_pod.py` runs on the machine with the model logins: it starts the host over SSH, forwards the port with `ssh -L`, runs the agents through the tunnel and writes one `episode.json` per episode with both halves. `pod/runpod.py` creates, inspects and terminates the pod (reads `RUNPOD_API_KEY`), and `pod/setup_pod.sh` installs RoboLab with `uv sync --extra isaac50` on it.
+`robolab_host.py` runs one live episode on a RoboLab task with Isaac Sim and serves the same RPC on a fixed port. `run_pod.py` runs on the machine with the model logins: it starts the host over SSH, forwards the port with `ssh -L`, runs the agents through the tunnel and writes one `episode.json` per episode with both halves. `pod/runpod.py` creates, inspects and terminates the pod (reads `RUNPOD_API_KEY`), and `pod/setup_pod.sh` installs RoboLab on it with `uv sync --extra <isaac50|isaac51|isaac60>`. On RunPod's 595-branch drivers only `isaac60` (Isaac Sim 6.0.1, Isaac Lab 3.0.0b2) starts; Isaac Sim 5.0 and 5.1 crash in RTX start-up. `robolab_env.py` hands RoboLab's Lab-2 DROID adapter torch tensors and WXYZ quaternions on either Lab version.
 
 The episode clock starts only after every agent the condition expects has registered (`root` for the RLM conditions), so session start-up costs no episode time; `prestart_wall_s` and `agent_checkin_s` record it. An agent that spawns or wakes another calls `host.reserve(name)` first, so the paused clock also waits while that agent starts up.
 
