@@ -28,7 +28,12 @@ def test_paused_mode_keeps_sim_time_and_charges_wall_time():
 
 def test_sweep_covers_every_cell_and_renders():
     results = sweep(max_ticks=200)
-    assert len(results) == 3 * 2 * 3 * len(EXTRA_LATENCIES_S)
+    assert len(results) == 4 * 2 * 3 * len(EXTRA_LATENCIES_S)
     table = markdown_table(results)
-    assert table.count("| A | paused |") == 3
+    assert table.count("| A | paused |") == 4
 
+
+def test_unsafe_rewrite_trips_watchdog_then_recovers():
+    metrics = run_episode(EpisodeSpec("C", "unsafe_rewrite", ClockMode.NON_PAUSING, 0.0))
+    assert metrics.success
+    assert (metrics.rejected_targets, metrics.watchdog_trips, metrics.fallbacks) == (5, 1, 1)

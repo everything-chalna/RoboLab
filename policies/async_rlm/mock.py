@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Callable, Literal
 
 from policies.async_rlm.agents import ModelReply, ModelRequest
 from policies.async_rlm.env import FakeEnvConfig
@@ -66,22 +66,28 @@ def control(obs, state):
         if g >= 0.55:
             state["phase"] = "lift"
         return {close_expr}
-    return toward(x, y, LIFT_Z, 1.0)
+    return {lift_expr}
 '''
 
+Bug = Literal["crash", "unsafe"]
 _CLOSE = "toward(gx, gy, GRASP_Z, 1.0)"
-_CLOSE_WITH_BUG = "close_gripper(toward(gx, gy, GRASP_Z, 1.0))"
+_LIFT = "toward(x, y, LIFT_Z, 1.0)"
+_BUGS: dict[Bug, dict[str, str]] = {
+    "crash": {"close_expr": "close_gripper(" + _CLOSE + ")", "lift_expr": _LIFT},
+    "unsafe": {"close_expr": _CLOSE, "lift_expr": "{**" + _LIFT + ', "position": [x, y, LIFT_Z]}'},
+}
 
 
-def grasp_program(xy: XY, *, faulty: bool = False) -> str:
+def grasp_program(xy: XY, *, bug: Bug | None = None) -> str:
     """Pick-and-lift controller for a cube believed to sit at ``xy``.
 
-    The faulty variant calls an undefined helper once it starts closing, so it
-    passes a smoke test on a window recorded before the close phase and
-    faults at run time.
+    Both bugs sit in phases a smoke window recorded before the grasp never
+    reaches. ``crash`` calls an undefined helper when closing; ``unsafe``
+    jumps the lift target straight to LIFT_Z, which the checker rejects.
     """
 
-    return _GRASP_TEMPLATE.format(x=xy[0], y=xy[1], close_expr=_CLOSE_WITH_BUG if faulty else _CLOSE)
+    exprs = _BUGS[bug] if bug else {"close_expr": _CLOSE, "lift_expr": _LIFT}
+    return _GRASP_TEMPLATE.format(x=xy[0], y=xy[1], **exprs)
 
 
 def constant_program(raw: dict) -> str:
@@ -93,12 +99,12 @@ class Scenario:
     name: str
     env: FakeEnvConfig
     estimates: tuple[XY, ...]
-    faulty_first_rewrite: bool = False
+    first_rewrite_bug: Bug | None = None
 
     def rewrites(self) -> list[str]:
         programs = [grasp_program(xy) for xy in self.estimates[1:]]
-        if self.faulty_first_rewrite and programs:
-            programs.insert(0, grasp_program(self.estimates[1], faulty=True))
+        if self.first_rewrite_bug and programs:
+            programs.insert(0, grasp_program(self.estimates[1], bug=self.first_rewrite_bug))
         return programs
 
 
@@ -111,7 +117,8 @@ def _scenarios() -> dict[str, Scenario]:
         for scenario in (
             Scenario("calibrated", env, (true_xy,)),
             Scenario("miscalibrated", env, (miscalibrated, true_xy)),
-            Scenario("faulty_rewrite", env, (miscalibrated, true_xy), faulty_first_rewrite=True),
+            Scenario("faulty_rewrite", env, (miscalibrated, true_xy), first_rewrite_bug="crash"),
+            Scenario("unsafe_rewrite", env, (miscalibrated, true_xy), first_rewrite_bug="unsafe"),
         )
     }
 

@@ -36,3 +36,16 @@ Cell: sim time to success / wall time (s), or fail.
 | B | non_pausing | fail | fail | fail | fail | fail | fail |
 | C | paused | 9.4 / 37.4 | 9.4 / 65.4 | 9.4 / 93.4 | 9.4 / 149.4 | 9.4 / 261.4 | 9.4 / 485.4 |
 | C | non_pausing | 14.9 / 14.9 | 20.9 / 20.9 | 26.9 / 26.9 | 37.9 / 37.9 | 65.9 / 65.9 | fail |
+
+### unsafe_rewrite
+
+Cell: sim time to success / wall time (s), or fail.
+
+| condition | clock | d=0s | d=1s | d=2s | d=4s | d=8s | d=16s |
+|---|---|---|---|---|---|---|---|
+| A | paused | 9.7 / 39.7 | 9.7 / 69.7 | 9.7 / 99.7 | 9.7 / 159.7 | 9.7 / 279.7 | 9.7 / 519.7 |
+| A | non_pausing | 39.7 / 39.7 | 69.8 / 69.8 | 99.9 / 99.9 | fail | fail | fail |
+| B | paused | fail | fail | fail | fail | fail | fail |
+| B | non_pausing | fail | fail | fail | fail | fail | fail |
+| C | paused | 8.3 / 33.3 | 8.3 / 58.3 | 8.3 / 83.3 | 8.3 / 133.3 | 8.3 / 233.3 | 8.3 / 433.3 |
+| C | non_pausing | 13.9 / 13.9 | 20.9 / 20.9 | 24.9 / 24.9 | 35.9 / 35.9 | 63.9 / 63.9 | 119.9 / 119.9 |
